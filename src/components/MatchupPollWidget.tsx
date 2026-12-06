@@ -28,6 +28,8 @@ async function csrfHeader(): Promise<Record<string, string>> {
   return { [d.headerName]: d.token };
 }
 
+const COMMUNITY_ENABLED = process.env.NEXT_PUBLIC_COMMUNITY_ENABLED === "true";
+
 export default function MatchupPollWidget({
   topicKey,
   question,
@@ -146,34 +148,36 @@ export default function MatchupPollWidget({
         })}
       </div>
 
-      <div className="poll-comments-wrap">
-        <form className="poll-comment-form" onSubmit={submitComment}>
-          <input
-            type="text"
-            value={commentBody}
-            onChange={(e) => setCommentBody(e.target.value)}
-            maxLength={300}
-            placeholder={t.pollCommentPlaceholder}
-          />
-          <button type="submit" className="btn primary" disabled={posting || !commentBody.trim()}>
-            {t.pollSubmitComment}
-          </button>
-        </form>
+      {COMMUNITY_ENABLED && (
+        <div className="poll-comments-wrap">
+          <form className="poll-comment-form" onSubmit={submitComment}>
+            <input
+              type="text"
+              value={commentBody}
+              onChange={(e) => setCommentBody(e.target.value)}
+              maxLength={300}
+              placeholder={t.pollCommentPlaceholder}
+            />
+            <button type="submit" className="btn primary" disabled={posting || !commentBody.trim()}>
+              {t.pollSubmitComment}
+            </button>
+          </form>
 
-        {data && data.comments.length > 0 && (
-          <ul className="poll-comment-list">
-            {data.comments.map((c) => (
-              <li key={c.id} className="poll-comment-item">
-                <span className="poll-comment-author">
-                  {c.countryCode && <CountryFlag code={c.countryCode} size="sm" />}
-                  <strong>{c.author}</strong>
-                </span>
-                <span className="poll-comment-body">{c.body}</span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
+          {data && data.comments.length > 0 && (
+            <ul className="poll-comment-list">
+              {data.comments.map((c) => (
+                <li key={c.id} className="poll-comment-item">
+                  <span className="poll-comment-author">
+                    {c.countryCode && <CountryFlag code={c.countryCode} size="sm" />}
+                    <strong>{c.author}</strong>
+                  </span>
+                  <span className="poll-comment-body">{c.body}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
     </section>
   );
 }

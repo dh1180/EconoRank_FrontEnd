@@ -9,6 +9,8 @@ type NavItem = {
   match: (path: string) => boolean;
 };
 
+const COMMUNITY_ENABLED = process.env.NEXT_PUBLIC_COMMUNITY_ENABLED === "true";
+
 export default function NavLinks({
   lang,
   labels,
@@ -44,11 +46,15 @@ export default function NavLinks({
         p.startsWith(`/${lang}/compare`) ||
         p.startsWith(`/${lang}/race`),
     },
-    {
-      href: `/${lang}/community`,
-      label: labels.community,
-      match: (p) => p.startsWith(`/${lang}/community`),
-    },
+    ...(COMMUNITY_ENABLED
+      ? [
+          {
+            href: `/${lang}/community`,
+            label: labels.community,
+            match: (p: string) => p.startsWith(`/${lang}/community`),
+          },
+        ]
+      : []),
   ];
 
   return (

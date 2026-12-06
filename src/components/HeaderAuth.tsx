@@ -12,6 +12,8 @@ type Member = {
   countryCode?: string | null;
 };
 
+const COMMUNITY_ENABLED = process.env.NEXT_PUBLIC_COMMUNITY_ENABLED === "true";
+
 export default function HeaderAuth({ lang }: { lang: Locale }) {
   const t = dictionary(lang);
   const router = useRouter();
@@ -80,6 +82,7 @@ export default function HeaderAuth({ lang }: { lang: Locale }) {
   const adminLabel = t.admin;
 
   if (!loaded) return null;
+  if (!COMMUNITY_ENABLED && !member && !open) return null;
 
   return (
     <>

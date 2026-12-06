@@ -198,9 +198,9 @@ export default async function CountryPage({ params }: Props) {
           </Link>
           <Link
             className="button button-glass"
-            href={`/${lang}/community?attach=${encodeURIComponent(`country:${code}:gdp:${years[0] ?? currentUtcYear}`)}`}
+            href={`/${lang}/compare?country=${code}&country=${primaryRival}`}
           >
-            {t.discussMetric}
+            {t.compare} →
           </Link>
         </div>
       </section>

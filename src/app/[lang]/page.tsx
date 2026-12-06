@@ -334,12 +334,12 @@ export default async function Rankings({
 
       <section className="community-banner">
         <div>
-          <p className="eyebrow">GLOBAL COMMUNITY</p>
-          <h2>{t.discussion}</h2>
-          <p>{t.discussionText}</p>
+          <p className="eyebrow">DATA VS & TIMELINE RACE</p>
+          <h2>{t.vsHubTitle}</h2>
+          <p>{t.vsHubLead}</p>
         </div>
-        <Link className="button button-bright" href={`/${lang}/community`}>
-          {t.join} →
+        <Link className="button button-bright" href={`/${lang}/vs`}>
+          {t.vsHubNav} →
         </Link>
       </section>
     </>
