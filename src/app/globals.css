@@ -4875,3 +4875,563 @@ html[data-theme="dark"] .admin-tab.active {
   cursor: pointer;
   outline: none;
 }
+
+/* ===== EconoRank 2.0: Home Hub Strip, VS Pages, Bar Chart Race, Polls ===== */
+.home-hub-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 22px;
+}
+.home-hub-card {
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  text-decoration: none;
+  color: var(--ink);
+  transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+}
+.home-hub-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--accent);
+}
+.home-hub-card strong {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 1.04rem;
+}
+.home-hub-card.accent {
+  background: linear-gradient(135deg, #0d2621 0%, #133b32 100%);
+  color: #f8fafc;
+  border-color: rgba(52, 211, 153, 0.25);
+}
+.home-hub-card.accent .eyebrow {
+  color: #6ee7b7;
+}
+.home-hub-card.accent small {
+  color: rgba(248, 250, 252, 0.78);
+}
+
+/* Scrollable tabs for 9 indicators */
+.tabs {
+  overflow-x: auto;
+  max-width: 100%;
+  scrollbar-width: thin;
+}
+.tabs > a,
+.tabs > button {
+  white-space: nowrap;
+}
+
+/* VS Hub & Builder */
+.vs-hub-hero {
+  margin-bottom: 24px;
+}
+.vs-hub-hero h1 {
+  font-size: clamp(1.85rem, 3.2vw, 2.5rem);
+  margin: 10px 0 8px;
+}
+.vs-builder-card {
+  margin-top: 18px;
+  padding: 18px 20px;
+  border-radius: 16px;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+}
+.vs-builder-selects {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+}
+.vs-builder-selects select {
+  margin: 0;
+  width: 100%;
+}
+.vs-builder-sublinks {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 12px;
+  font-size: 0.84rem;
+}
+
+.vs-hot-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 14px;
+}
+.vs-hot-card {
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  text-decoration: none;
+  color: var(--ink);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  transition: border-color 0.15s ease, transform 0.15s ease;
+}
+.vs-hot-card:hover {
+  border-color: var(--accent);
+  transform: translateY(-1px);
+}
+.vs-hot-tag {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--accent);
+}
+.vs-hot-names {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-weight: 700;
+  font-size: 0.9rem;
+}
+.vs-hot-names em {
+  font-style: normal;
+  font-size: 0.74rem;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: var(--surface-subtle);
+  color: var(--muted);
+}
+
+/* VS Matchup Detail Page */
+.vs-hero {
+  padding: 24px 28px;
+  margin-bottom: 20px;
+}
+.vs-hero-top {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+.viral-share-bar {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.vs-combatants {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 18px;
+  padding: 18px 22px;
+  border-radius: 16px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--line);
+}
+.vs-side {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  text-decoration: none;
+  color: var(--ink);
+}
+.vs-side.right {
+  justify-content: flex-end;
+  text-align: right;
+}
+.vs-side h1,
+.vs-side h2 {
+  margin: 2px 0 0;
+  font-size: clamp(1.35rem, 2.5vw, 1.9rem);
+}
+.vs-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  background: var(--obsidian);
+  color: #ffffff;
+  font-weight: 800;
+  font-size: 0.86rem;
+}
+.vs-badge.small {
+  width: 34px;
+  height: 34px;
+  font-size: 0.76rem;
+}
+.vs-summary-copy {
+  margin: 16px 0 0;
+  font-size: 0.98rem;
+  line-height: 1.65;
+  color: var(--ink-soft);
+}
+
+/* Dual Scorecard */
+.vs-table-panel,
+.vs-related-panel,
+.vs-combined-panel {
+  margin-bottom: 22px;
+}
+.vs-scorecard {
+  padding: 0 26px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.vs-score-row {
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr) 120px;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--surface-subtle);
+}
+.vs-score-val.left {
+  text-align: left;
+}
+.vs-score-val.right {
+  text-align: right;
+}
+.vs-score-val.win strong {
+  color: var(--accent);
+}
+.vs-score-label {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 0.82rem;
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+.vs-dual-bar {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  height: 7px;
+}
+.vs-bar-half {
+  background: var(--line);
+  border-radius: 999px;
+  overflow: hidden;
+  display: flex;
+}
+.vs-bar-half.left {
+  justify-content: flex-end;
+}
+.vs-bar-half.left span {
+  display: block;
+  height: 100%;
+  background: #0d9488;
+  border-radius: 999px;
+}
+.vs-bar-half.right span {
+  display: block;
+  height: 100%;
+  background: #3b82f6;
+  border-radius: 999px;
+}
+
+/* Internal Link Mesh */
+.vs-mesh-grid {
+  padding: 0 26px 22px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 10px;
+}
+.vs-mesh-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--surface-subtle);
+  text-decoration: none;
+  color: var(--ink);
+  font-size: 0.85rem;
+  font-weight: 600;
+  transition: border-color 0.15s ease;
+}
+.vs-mesh-card:hover {
+  border-color: var(--accent);
+}
+
+/* Combined Top 100 Table */
+.combined-co-row {
+  background: rgba(16, 185, 129, 0.04);
+}
+.combined-entity {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.combined-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  text-decoration: none;
+  color: var(--ink);
+}
+.combined-mini-bar {
+  height: 5px;
+  width: 100%;
+  max-width: 280px;
+  background: var(--line);
+  border-radius: 999px;
+  overflow: hidden;
+}
+.combined-mini-bar span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+}
+
+/* Bar Chart Race */
+.bar-race-panel {
+  margin-bottom: 24px;
+}
+.bar-race-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 0 26px 16px;
+}
+.bar-race-play {
+  min-width: 108px;
+}
+.bar-race-slider {
+  flex: 1 1 200px;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+.bar-race-year-readout {
+  font-size: 1.35rem;
+  font-weight: 800;
+  color: var(--accent);
+  min-width: 58px;
+}
+.bar-race-SpeedAndPin {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.bar-race-select {
+  margin: 0;
+  padding: 6px 10px;
+  font-size: 0.82rem;
+  border-radius: 999px;
+}
+.bar-race-stage {
+  position: relative;
+  padding: 8px 26px 24px;
+  overflow: hidden;
+}
+.bar-race-watermark-year {
+  position: absolute;
+  right: 34px;
+  bottom: 18px;
+  font-size: clamp(3.4rem, 7vw, 5.8rem);
+  font-weight: 900;
+  color: var(--ink);
+  opacity: 0.07;
+  pointer-events: none;
+  line-height: 1;
+}
+.bar-race-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.bar-race-row {
+  display: grid;
+  grid-template-columns: 44px 150px minmax(0, 1fr) 96px;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 8px;
+  border-radius: 8px;
+}
+.bar-race-row.pinned {
+  background: rgba(13, 148, 136, 0.1);
+  outline: 1px solid rgba(13, 148, 136, 0.35);
+}
+.bar-race-rank {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+.bar-race-country {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  text-decoration: none;
+  color: var(--ink);
+  font-weight: 600;
+  font-size: 0.86rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.bar-race-track {
+  height: 16px;
+  background: var(--surface-subtle);
+  border-radius: 999px;
+  overflow: hidden;
+}
+.bar-race-fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.34s linear;
+}
+.bar-race-val {
+  text-align: right;
+  font-size: 0.84rem;
+}
+
+/* Matchup Poll & Inline Comments */
+.matchup-poll-panel {
+  margin-bottom: 24px;
+}
+.poll-options-grid {
+  padding: 0 26px 18px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.poll-option-btn {
+  position: relative;
+  overflow: hidden;
+  padding: 14px 18px;
+  border-radius: 14px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface-subtle);
+  color: var(--ink);
+  font-family: inherit;
+  cursor: pointer;
+  text-align: left;
+  transition: border-color 0.15s ease;
+}
+.poll-option-btn:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+.poll-option-btn.selected {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+.poll-option-bar {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  background: rgba(13, 148, 136, 0.16);
+  transition: width 0.3s ease;
+}
+.poll-option-btn.alt .poll-option-bar {
+  background: rgba(59, 130, 246, 0.16);
+}
+.poll-option-content {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+.poll-option-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.poll-check {
+  color: var(--accent);
+  font-weight: 800;
+}
+.poll-option-pct {
+  font-size: 0.86rem;
+  font-weight: 700;
+}
+.poll-comments-wrap {
+  padding: 0 26px 22px;
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+}
+.poll-comment-form {
+  display: flex;
+  gap: 8px;
+}
+.poll-comment-form input {
+  margin: 0;
+  flex: 1;
+}
+.poll-comment-list {
+  list-style: none;
+  margin: 14px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.poll-comment-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--surface-subtle);
+  font-size: 0.88rem;
+}
+.poll-comment-author {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.82rem;
+}
+
+@media (max-width: 920px) {
+  .home-hub-strip {
+    grid-template-columns: 1fr;
+  }
+  .vs-hot-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .vs-builder-selects {
+    grid-template-columns: 1fr;
+  }
+  .vs-combatants {
+    grid-template-columns: 1fr;
+    text-align: center;
+  }
+  .vs-side,
+  .vs-side.right {
+    justify-content: center;
+    text-align: center;
+  }
+  .vs-badge {
+    margin: 0 auto;
+  }
+  .vs-score-row {
+    grid-template-columns: 88px minmax(0, 1fr) 88px;
+    font-size: 0.85rem;
+  }
+  .bar-race-row {
+    grid-template-columns: 36px 104px minmax(0, 1fr) 76px;
+  }
+  .poll-options-grid {
+    grid-template-columns: 1fr;
+  }
+}

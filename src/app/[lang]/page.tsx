@@ -11,6 +11,7 @@ import JsonLd from "@/components/JsonLd";
 import {
   api,
   metricAmount,
+  metricUnit,
   integer,
   metricOf,
   metrics,
@@ -77,8 +78,8 @@ export default async function Rankings({
   } catch {}
 
   const topFive = allItems.slice(0, 5);
-  const topLeaderValue = allItems[0]?.value ?? 1;
-  const unitLabel = metric === "ppp" ? "Int$" : "US$";
+  const topLeaderValue = Math.max(0.0001, Math.abs(allItems[0]?.value ?? 1));
+  const unitLabel = metricUnit(metric);
   const origin = siteOrigin();
   const rankingsJsonLd = {
     "@context": "https://schema.org",
@@ -144,8 +145,8 @@ export default async function Rankings({
             <a className="button button-bright" href="#rankings">
               {t.view}
             </a>
-            <Link className="button button-glass" href={`/${lang}/compare`}>
-              {t.compare} →
+            <Link className="button button-glass" href={`/${lang}/vs`}>
+              {t.vsHubNav} →
             </Link>
           </div>
         </div>
@@ -207,6 +208,52 @@ export default async function Rankings({
             <a href="#rankings">{t.fullRankings} ↓</a>
           </div>
         </div>
+      </section>
+
+      <section
+        className="home-hub-strip"
+        aria-label={t.vsHubTitle}
+      >
+        <Link href={`/${lang}/vs/kor-vs-jpn`} className="panel home-hub-card">
+          <span className="eyebrow">HOT VS MATCHUP</span>
+          <strong>
+            <CountryFlag code="KOR" size="sm" />{" "}
+            {countryName("KOR", "Korea", lang)} vs{" "}
+            <CountryFlag code="JPN" size="sm" />{" "}
+            {countryName("JPN", "Japan", lang)}
+          </strong>
+          <small className="muted">
+            {lang === "ko"
+              ? "1980→2031 1인당 GDP 역전 드라마 & 9대 지표 비교 →"
+              : lang === "ja"
+                ? "1980→2031 1人当たりGDP推移 & 9指標対決 →"
+                : "1980–2031 GDP per capita crossover & 9 indicators →"}
+          </small>
+        </Link>
+
+        <Link href={`/${lang}/vs/nvda-vs-kor`} className="panel home-hub-card">
+          <span className="eyebrow">COMPANY VS COUNTRY</span>
+          <strong>🏢 NVIDIA vs 🌍 {countryName("KOR", "Korea", lang)}</strong>
+          <small className="muted">
+            {lang === "ko"
+              ? "엔비디아가 국가였다면 세계 GDP 몇 위일까? →"
+              : lang === "ja"
+                ? "NVIDIAが国だったら世界GDP何位？ →"
+                : "If NVIDIA were a country, where would its GDP rank? →"}
+          </small>
+        </Link>
+
+        <Link href={`/${lang}/race`} className="panel home-hub-card accent">
+          <span className="eyebrow">TIMELINE RACE · 1980–2031</span>
+          <strong>▶ {t.barRaceTitle}</strong>
+          <small>
+            {lang === "ko"
+              ? "50년간의 세계 경제 패권 이동 애니메이션 바로 재생 →"
+              : lang === "ja"
+                ? "50年間の世界経済ランキング変動を再生 →"
+                : "Watch 50+ years of global GDP rankings unfold →"}
+          </small>
+        </Link>
       </section>
 
       <section className="stats" aria-label={t.coverage}>

@@ -1,0 +1,272 @@
+"use client";
+import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import {
+  metricAmount,
+  metricUnit,
+  type Metric,
+} from "@/lib/api";
+import { dictionary, type Locale } from "@/lib/i18n";
+import { countryName } from "@/lib/geography";
+import { COMPARE_COLORS } from "@/lib/palette";
+import CountryFlag from "@/components/CountryFlag";
+
+type SeriesPayload = {
+  indicator: string;
+  source: string;
+  countries: { code: string; name: string; region: string }[];
+  years: Record<string, { code: string; value: number; status: string }[]>;
+};
+
+const RACE_METRICS: Metric[] = ["gdp", "gdppc", "ppp", "ppppc", "pop", "debt"];
+
+function colorForCode(code: string): string {
+  let hash = 0;
+  for (let i = 0; i < code.length; i++) hash = (hash * 31 + code.charCodeAt(i)) | 0;
+  return COMPARE_COLORS[Math.abs(hash) % COMPARE_COLORS.length];
+}
+
+export default function BarChartRace({
+  lang,
+  initialData,
+}: {
+  lang: Locale;
+  initialData?: SeriesPayload | null;
+}) {
+  const t = dictionary(lang);
+  const [metric, setMetric] = useState<Metric>("gdp");
+  const [payload, setPayload] = useState<SeriesPayload | null>(initialData ?? null);
+  const [loading, setLoading] = useState(!initialData);
+  const [playing, setPlaying] = useState(false);
+  const [speedMs, setSpeedMs] = useState(420);
+  const [regionFilter, setRegionFilter] = useState<string>("ALL");
+  const [pinCode, setPinCode] = useState<string>(
+    lang === "ko" ? "KOR" : lang === "ja" ? "JPN" : "USA",
+  );
+
+  useEffect(() => {
+    if (metric === "gdp" && initialData) {
+      setPayload(initialData);
+      setLoading(false);
+      return;
+    }
+    let cancelled = false;
+    setLoading(true);
+    fetch(`/api/rankings/series?indicator=${metric}&source=imf`, { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: SeriesPayload | null) => {
+        if (!cancelled && d) setPayload(d);
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [metric, initialData]);
+
+  const sortedYears = useMemo(() => {
+    if (!payload) return [];
+    return Object.keys(payload.years)
+      .map(Number)
+      .sort((a, b) => a - b);
+  }, [payload]);
+
+  const [yearIdx, setYearIdx] = useState(0);
+
+  useEffect(() => {
+    setYearIdx(0);
+    setPlaying(false);
+  }, [metric]);
+
+  useEffect(() => {
+    if (!playing || sortedYears.length === 0) return;
+    const id = window.setInterval(() => {
+      setYearIdx((prev) => {
+        if (prev >= sortedYears.length - 1) {
+          setPlaying(false);
+          return prev;
+        }
+        return prev + 1;
+      });
+    }, speedMs);
+    return () => window.clearInterval(id);
+  }, [playing, speedMs, sortedYears]);
+
+  const countryMeta = useMemo(() => {
+    const m = new Map<string, { name: string; region: string }>();
+    for (const c of payload?.countries ?? []) {
+      m.set(c.code, { name: c.name, region: c.region });
+    }
+    return m;
+  }, [payload]);
+
+  const regions = useMemo(() => {
+    const s = new Set<string>();
+    for (const c of payload?.countries ?? []) {
+      if (c.region) s.add(c.region);
+    }
+    return ["ALL", ...[...s].sort()];
+  }, [payload]);
+
+  const activeYear = sortedYears[yearIdx] ?? 1980;
+  const frameRows = useMemo(() => {
+    if (!payload) return [];
+    const raw = payload.years[String(activeYear)] ?? [];
+    const filtered =
+      regionFilter === "ALL"
+        ? raw
+        : raw.filter((r) => countryMeta.get(r.code)?.region === regionFilter);
+    return filtered.map((r, i) => ({
+      ...r,
+      rank: i + 1,
+      name: countryMeta.get(r.code)?.name ?? r.code,
+    }));
+  }, [payload, activeYear, regionFilter, countryMeta]);
+
+  const top15 = frameRows.slice(0, 15);
+  const pinnedOutside =
+    pinCode && !top15.some((r) => r.code === pinCode)
+      ? frameRows.find((r) => r.code === pinCode)
+      : undefined;
+  const displayRows = pinnedOutside ? [...top15, pinnedOutside] : top15;
+  const leaderVal = Math.max(1, top15[0]?.value ?? 1);
+
+  function handleTogglePlay() {
+    if (!playing && yearIdx >= sortedYears.length - 1) {
+      setYearIdx(0);
+    }
+    setPlaying((p) => !p);
+  }
+
+  return (
+    <section className="panel bar-race-panel">
+      <div className="section-head">
+        <div>
+          <p className="eyebrow">TIMELINE BAR CHART RACE · 1980–2031</p>
+          <h2>
+            {t[metric]} <span className="trend-range">({metricUnit(metric)})</span>
+          </h2>
+        </div>
+        <div className="tabs" role="tablist">
+          {RACE_METRICS.map((m) => (
+            <button
+              key={m}
+              type="button"
+              role="tab"
+              aria-selected={metric === m}
+              className={`tab-btn ${metric === m ? "active" : ""}`}
+              onClick={() => setMetric(m)}
+            >
+              {t[m]}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="bar-race-controls">
+        <button type="button" className="button bar-race-play" onClick={handleTogglePlay}>
+          {playing ? `⏸ ${t.pauseRace}` : `▶ ${t.playRace}`}
+        </button>
+
+        <input
+          type="range"
+          className="bar-race-slider"
+          min={0}
+          max={Math.max(0, sortedYears.length - 1)}
+          value={yearIdx}
+          onChange={(e) => {
+            setPlaying(false);
+            setYearIdx(Number(e.target.value));
+          }}
+          aria-label={t.year}
+        />
+
+        <span className="bar-race-year-readout mono">{activeYear}</span>
+
+        <div className="bar-race-SpeedAndPin">
+          <button
+            type="button"
+            className={`pill ${speedMs === 220 ? "active" : ""}`}
+            onClick={() => setSpeedMs((s) => (s === 220 ? 420 : 220))}
+          >
+            {speedMs === 220 ? "2x" : "1x"}
+          </button>
+          <select
+            className="bar-race-select"
+            value={regionFilter}
+            onChange={(e) => setRegionFilter(e.target.value)}
+            aria-label="Region"
+          >
+            {regions.map((r) => (
+              <option key={r} value={r}>
+                {r === "ALL" ? (lang === "ko" ? "전 세계" : "All Regions") : r}
+              </option>
+            ))}
+          </select>
+          <select
+            className="bar-race-select"
+            value={pinCode}
+            onChange={(e) => setPinCode(e.target.value)}
+            aria-label="Pin country"
+          >
+            <option value="">{lang === "ko" ? "국가 추적 없음" : "No pin"}</option>
+            {(payload?.countries ?? []).map((c) => (
+              <option key={c.code} value={c.code}>
+                📌 {countryName(c.code, c.name, lang)} ({c.code})
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
+
+      <div className="bar-race-stage">
+        <div className="bar-race-watermark-year mono" aria-hidden="true">
+          {activeYear}
+        </div>
+        {loading ? (
+          <p className="muted" style={{ padding: "2rem", textAlign: "center" }}>
+            Loading 1980–2031 IMF WEO timeline...
+          </p>
+        ) : (
+          <ol className="bar-race-list">
+            {displayRows.map((row) => {
+              const pct = Math.max(3, (row.value / leaderVal) * 100);
+              const isPinned = row.code === pinCode;
+              const barColor = isPinned ? "#0d9488" : colorForCode(row.code);
+              return (
+                <li
+                  key={row.code}
+                  className={`bar-race-row ${isPinned ? "pinned" : ""}`}
+                >
+                  <span className="bar-race-rank mono">
+                    #{String(row.rank).padStart(2, "0")}
+                  </span>
+                  <Link
+                    href={`/${lang}/countries/${row.code}`}
+                    className="bar-race-country"
+                  >
+                    <CountryFlag code={row.code} size="sm" />
+                    <span>{countryName(row.code, row.name, lang)}</span>
+                  </Link>
+                  <div className="bar-race-track">
+                    <span
+                      className="bar-race-fill"
+                      style={{
+                        width: `${pct}%`,
+                        background: barColor,
+                      }}
+                    />
+                  </div>
+                  <strong className="bar-race-val mono">
+                    {metricAmount(row.value, metric, lang)}
+                  </strong>
+                </li>
+              );
+            })}
+          </ol>
+        )}
+      </div>
+    </section>
+  );
+}

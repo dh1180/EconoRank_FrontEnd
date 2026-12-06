@@ -1,0 +1,270 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import {
+  api,
+  amount,
+  type Company,
+  type CompanyFeed,
+  type Country,
+  type Ranking,
+  type RankingPage,
+} from "@/lib/api";
+import { isLocale, dictionary } from "@/lib/i18n";
+import { buildPageMetadata, siteOrigin } from "@/lib/seo";
+import { countryName } from "@/lib/geography";
+import { canonicalVsSlug } from "@/lib/matchups";
+import CountryFlag from "@/components/CountryFlag";
+import CompanyLogo from "@/components/CompanyLogo";
+import BarChartRace from "@/components/BarChartRace";
+import VsCustomBuilder from "@/components/VsCustomBuilder";
+import JsonLd from "@/components/JsonLd";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ lang: string }>;
+}): Promise<Metadata> {
+  const { lang } = await params;
+  const loc = isLocale(lang) ? lang : "en";
+  const t = dictionary(loc);
+  return buildPageMetadata({
+    lang: loc,
+    path: "/vs",
+    title: t.vsHubTitle,
+    description: t.vsHubLead,
+    keywords: [
+      t.vsHubTitle,
+      t.companyVsCountryTitle,
+      t.barRaceTitle,
+      "GDP vs Market Cap",
+      "IMF WEO",
+      "EconoRank",
+    ],
+  });
+}
+
+export default async function VsHubPage({
+  params,
+}: {
+  params: Promise<{ lang: string }>;
+}) {
+  const { lang } = await params;
+  if (!isLocale(lang)) notFound();
+  const t = dictionary(lang);
+  const origin = siteOrigin();
+
+  let countries: Country[] = [];
+  let gdpRows: Ranking[] = [];
+  let topCompanies: Company[] = [];
+  let gdpYear = new Date().getUTCFullYear();
+
+  try {
+    const [cList, p0, p1, cFeed] = await Promise.all([
+      api<Country[]>("/countries"),
+      api<RankingPage>("/rankings?indicator=gdp&source=imf&page=0&size=100"),
+      api<RankingPage>("/rankings?indicator=gdp&source=imf&page=1&size=100"),
+      api<CompanyFeed>("/companies?limit=40"),
+    ]);
+    countries = cList;
+    gdpRows = [...p0.items, ...p1.items];
+    gdpYear = p0.year;
+    topCompanies = cFeed.items;
+  } catch {}
+
+  const combinedTop100 = [
+    ...gdpRows.map((r) => ({
+      kind: "country" as const,
+      key: `c-${r.code}`,
+      code: r.code,
+      symbol: "",
+      name: countryName(r.code, r.name, lang),
+      value: r.value,
+      countryRank: r.rank,
+      companyRank: 0,
+    })),
+    ...topCompanies.map((co) => ({
+      kind: "company" as const,
+      key: `co-${co.symbol}`,
+      code: co.countryCode,
+      symbol: co.symbol,
+      name: co.name,
+      value: co.marketCap,
+      countryRank: 0,
+      companyRank: co.rank,
+    })),
+  ]
+    .sort((a, b) => b.value - a.value)
+    .slice(0, 100);
+
+  const hotMatchups = [
+    { a: "KOR", b: "JPN", tag: "GDP per capita" },
+    { a: "USA", b: "CHN", tag: "Superpower GDP" },
+    { a: "NVDA", b: "KOR", tag: "Company vs Country" },
+    { a: "JPN", b: "IND", tag: "Top 5 Shift" },
+    { a: "KOR", b: "TWN", tag: "Tech Tigers" },
+    { a: "AAPL", b: "FRA", tag: "Big Tech vs G7" },
+    { a: "DEU", b: "JPN", tag: "#3 Economy" },
+    { a: "005930.KS", b: "VNM", tag: "Samsung vs Vietnam" },
+  ];
+
+  const cMap = new Map(countries.map((c) => [c.code, c]));
+  const leaderVal = Math.max(1, combinedTop100[0]?.value ?? 1);
+
+  return (
+    <>
+      <JsonLd
+        data={{
+          "@context": "https://schema.org",
+          "@type": "CollectionPage",
+          name: `${t.vsHubTitle} — EconoRank`,
+          description: t.vsHubLead,
+          url: `${origin}/${lang}/vs`,
+        }}
+      />
+
+      <section className="vs-hub-hero">
+        <div className="hero-badge">
+          <span className="sync-dot" aria-hidden="true" />
+          <span>HEAD-TO-HEAD · RACE · SCALE</span>
+        </div>
+        <h1>{t.vsHubTitle}</h1>
+        <p className="lead">{t.vsHubLead}</p>
+
+        <VsCustomBuilder
+          lang={lang}
+          countries={countries}
+          companies={topCompanies}
+        />
+
+        <div className="vs-hot-grid">
+          {hotMatchups.map(({ a, b, tag }) => {
+            const slug = canonicalVsSlug(a, b);
+            const aIsCountry = cMap.has(a);
+            const bIsCountry = cMap.has(b);
+            const aLabel = aIsCountry ? countryName(a, cMap.get(a)!.name, lang) : a;
+            const bLabel = bIsCountry ? countryName(b, cMap.get(b)!.name, lang) : b;
+            return (
+              <Link key={slug} href={`/${lang}/vs/${slug}`} className="vs-hot-card">
+                <small className="vs-hot-tag">{tag}</small>
+                <div className="vs-hot-names">
+                  <span>
+                    {aIsCountry ? <CountryFlag code={a} size="sm" /> : "🏢"} {aLabel}
+                  </span>
+                  <em>VS</em>
+                  <span>
+                    {bIsCountry ? <CountryFlag code={b} size="sm" /> : "🏢"} {bLabel}
+                  </span>
+                </div>
+              </Link>
+            );
+          })}
+        </div>
+      </section>
+
+      <BarChartRace lang={lang} />
+
+      <section className="panel vs-combined-panel">
+        <div className="section-head">
+          <div>
+            <p className="eyebrow">COMBINED SCALE LEADERBOARD · {gdpYear}</p>
+            <h2>{t.companyVsCountryTitle}</h2>
+            <p className="muted" style={{ margin: "4px 0 0", fontSize: "0.88rem" }}>
+              {t.companyVsCountrySub}
+            </p>
+          </div>
+          <span className="unit-badge">TOP 100 · US$</span>
+        </div>
+
+        <div className="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>{lang === "ko" ? "국가 / 기업" : "Economy / Company"}</th>
+                <th>{lang === "ko" ? "구분" : "Type"}</th>
+                <th className="numeric">{lang === "ko" ? "규모 (US$)" : "Scale (US$)"}</th>
+                <th className="numeric">VS</th>
+              </tr>
+            </thead>
+            <tbody>
+              {combinedTop100.map((item, idx) => {
+                const pct = Math.max(2, (item.value / leaderVal) * 100);
+                const vsTarget =
+                  item.kind === "company"
+                    ? canonicalVsSlug(item.symbol, lang === "ko" ? "KOR" : "JPN")
+                    : canonicalVsSlug(
+                        item.code,
+                        item.code === "USA" ? "CHN" : "USA",
+                      );
+                return (
+                  <tr
+                    key={item.key}
+                    className={item.kind === "company" ? "combined-co-row" : ""}
+                  >
+                    <td className="mono">{String(idx + 1).padStart(2, "0")}</td>
+                    <td>
+                      <div className="combined-entity">
+                        {item.kind === "country" ? (
+                          <Link
+                            href={`/${lang}/countries/${item.code}`}
+                            className="combined-link"
+                          >
+                            <CountryFlag code={item.code} size="sm" />
+                            <strong>{item.name}</strong>
+                            <small className="mono muted">{item.code}</small>
+                          </Link>
+                        ) : (
+                          <Link
+                            href={`/${lang}/vs/${vsTarget}`}
+                            className="combined-link"
+                          >
+                            <CompanyLogo
+                              symbol={item.symbol}
+                              name={item.name}
+                              size="sm"
+                            />
+                            <strong>{item.name}</strong>
+                            <small className="mono muted">{item.symbol}</small>
+                          </Link>
+                        )}
+                        <div className="combined-mini-bar">
+                          <span
+                            style={{
+                              width: `${pct}%`,
+                              background:
+                                item.kind === "company"
+                                  ? "#10b981"
+                                  : "var(--obsidian)",
+                            }}
+                          />
+                        </div>
+                      </div>
+                    </td>
+                    <td>
+                      <span
+                        className={`admin-badge ${item.kind === "company" ? "ok" : "muted"}`}
+                      >
+                        {item.kind === "company"
+                          ? `🏢 Cap #${item.companyRank}`
+                          : `🌍 GDP #${item.countryRank}`}
+                      </span>
+                    </td>
+                    <td className="numeric mono">
+                      <strong>${amount(item.value, lang)}</strong>
+                    </td>
+                    <td className="numeric">
+                      <Link href={`/${lang}/vs/${vsTarget}`} className="pill">
+                        VS →
+                      </Link>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </>
+  );
+}

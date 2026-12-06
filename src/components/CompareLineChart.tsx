@@ -14,17 +14,11 @@ import { countryName } from "@/lib/geography";
 import { COMPARE_COLORS } from "@/lib/palette";
 import CountryFlag from "@/components/CountryFlag";
 
-type ChartMetric = Metric | "pop";
+type ChartMetric = Metric;
 type RangeKey = "all" | "1990" | "2000" | "10y" | "forecast";
 
 function formatVal(val: number | undefined, metric: ChartMetric, lang: Locale): string {
   if (val === undefined || !Number.isFinite(val)) return "—";
-  if (metric === "pop") {
-    const c = amount(val, lang);
-    if (lang === "ko") return `${c}명`;
-    if (lang === "ja") return `${c}人`;
-    return c;
-  }
   return metricAmount(val, metric, lang);
 }
 
@@ -64,45 +58,11 @@ export default function CompareLineChart({
     >();
     for (const c of countries) map.set(c.code, new Map());
 
-    if (metric === "pop") {
-      const pair = new Map<
-        string,
-        Map<number, { gdp?: Observation; gdppc?: Observation }>
-      >();
-      for (const o of observations) {
-        if (o.indicator !== "gdp" && o.indicator !== "gdppc") continue;
-        let cm = pair.get(o.code);
-        if (!cm) {
-          cm = new Map();
-          pair.set(o.code, cm);
-        }
-        const entry = cm.get(o.year) ?? {};
-        if (o.indicator === "gdp") entry.gdp = o;
-        else entry.gdppc = o;
-        cm.set(o.year, entry);
-      }
-      for (const [code, ym] of pair.entries()) {
-        const target = map.get(code);
-        if (!target) continue;
-        for (const [year, { gdp, gdppc }] of ym.entries()) {
-          if (gdp && gdppc && gdp.value > 0 && gdppc.value > 0) {
-            target.set(year, {
-              value: Math.round(gdp.value / gdppc.value),
-              status:
-                gdp.status === "ACTUAL" && gdppc.status === "ACTUAL"
-                  ? "ACTUAL"
-                  : "ESTIMATE_OR_FORECAST",
-            });
-          }
-        }
-      }
-    } else {
-      for (const o of observations) {
-        if (o.indicator !== metric) continue;
-        const target = map.get(o.code);
-        if (target && o.value > 0) {
-          target.set(o.year, { value: o.value, status: o.status });
-        }
+    for (const o of observations) {
+      if (o.indicator !== metric) continue;
+      const target = map.get(o.code);
+      if (target && Number.isFinite(o.value)) {
+        target.set(o.year, { value: o.value, status: o.status });
       }
     }
     return map;
@@ -142,15 +102,25 @@ export default function CompareLineChart({
     if (!ym) continue;
     for (const y of allYears) {
       const p = ym.get(y);
-      if (p && p.value > 0) allVals.push(p.value);
+      if (p && Number.isFinite(p.value) && (!logScale || p.value > 0)) {
+        allVals.push(p.value);
+      }
     }
   }
   if (allVals.length === 0) return null;
 
   const minRaw = Math.min(...allVals);
   const maxRaw = Math.max(...allVals);
-  const yMin = logScale ? Math.max(1, minRaw * 0.85) : 0;
-  const yMax = logScale ? maxRaw * 1.12 : niceCeiling(maxRaw * 1.03);
+  const yMin = logScale
+    ? Math.max(1, minRaw * 0.85)
+    : minRaw < 0
+      ? Math.floor(minRaw * 1.15)
+      : 0;
+  const yMax = logScale
+    ? maxRaw * 1.12
+    : maxRaw <= 0
+      ? 1
+      : niceCeiling(maxRaw * 1.05);
 
   const width = 860;
   const height = 340;
@@ -263,10 +233,10 @@ export default function CompareLineChart({
     }
   }
 
-  const metricTabs: { key: ChartMetric; label: string }[] = [
-    ...metrics.map((m) => ({ key: m as ChartMetric, label: t[m] })),
-    { key: "pop", label: t.population },
-  ];
+  const metricTabs: { key: ChartMetric; label: string }[] = metrics.map((m) => ({
+    key: m,
+    label: t[m],
+  }));
 
   const maxAvailYear = availableYears[availableYears.length - 1] ?? 2031;
   const minAvailYear = availableYears[0] ?? 1980;

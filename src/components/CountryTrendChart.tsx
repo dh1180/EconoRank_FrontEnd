@@ -50,8 +50,17 @@ export default function CountryTrendChart({
   const values = series.map((d) => d.value);
   const minVal = Math.min(...values);
   const maxVal = Math.max(...values);
-  const yMin = Math.max(0, minVal * 0.85);
-  const yMax = maxVal === yMin ? maxVal * 1.2 || 1 : maxVal * 1.08;
+  const yMin = minVal < 0 ? minVal * 1.15 : Math.max(0, minVal * 0.85);
+  const yMax =
+    maxVal === yMin ? (Math.abs(maxVal) * 1.2 || 1) : maxVal + Math.abs(maxVal - yMin) * 0.08;
+  const unitLabel =
+    metric === "ppp" || metric === "ppppc"
+      ? "Int$"
+      : metric === "gdp" || metric === "gdppc"
+        ? "US$"
+        : metric === "pop"
+          ? ""
+          : "%";
 
   const xOf = (idx: number) =>
     padL + (series.length === 1 ? chartW / 2 : (idx / (series.length - 1)) * chartW);
@@ -99,8 +108,6 @@ export default function CountryTrendChart({
     const v = yMin + (yMax - yMin) * r;
     return { v, y: yOf(v) };
   });
-
-  const unitLabel = metric === "ppp" ? "Int$" : "US$";
 
   return (
     <section className="panel trend-panel">

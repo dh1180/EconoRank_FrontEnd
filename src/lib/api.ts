@@ -50,8 +50,30 @@ export type CompanyFeed = {
   source: string;
   sourceUrl: string;
 };
-export const metrics = ["gdp", "gdppc", "ppp"] as const;
+export const metrics = [
+  "gdp",
+  "gdppc",
+  "ppp",
+  "ppppc",
+  "growth",
+  "inflation",
+  "debt",
+  "unemployment",
+  "pop",
+] as const;
 export type Metric = (typeof metrics)[number];
+export const coreMetrics = ["gdp", "gdppc", "ppp", "ppppc", "pop"] as const;
+export const rateMetrics = ["growth", "inflation", "debt", "unemployment"] as const;
+export function isRateMetric(m: Metric): boolean {
+  return m === "growth" || m === "inflation" || m === "debt" || m === "unemployment";
+}
+export function metricUnit(m: Metric): string {
+  if (m === "ppp" || m === "ppppc") return "Int$";
+  if (m === "gdp" || m === "gdppc") return "US$";
+  if (m === "debt") return "% of GDP";
+  if (m === "growth" || m === "inflation" || m === "unemployment") return "%";
+  return "";
+}
 export function metricOf(value: string | undefined): Metric {
   return metrics.find((m) => m === value) || "gdp";
 }
@@ -99,7 +121,20 @@ export function metricAmount(
   locale: string,
 ) {
   if (value === undefined || !Number.isFinite(value)) return "—";
-  if (metric === "gdppc") {
+  if (metric === "growth" || metric === "inflation") {
+    const sign = value > 0 ? "+" : "";
+    return `${sign}${value.toFixed(1)}%`;
+  }
+  if (metric === "debt" || metric === "unemployment") {
+    return `${value.toFixed(1)}%`;
+  }
+  if (metric === "pop") {
+    const c = amount(value, locale);
+    if (locale === "ko") return `${c}명`;
+    if (locale === "ja") return `${c}人`;
+    return c;
+  }
+  if (metric === "gdppc" || metric === "ppppc") {
     try {
       return new Intl.NumberFormat(numberLocale(locale), {
         maximumFractionDigits: 0,

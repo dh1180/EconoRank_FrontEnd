@@ -37,9 +37,12 @@ export default function NavLinks({
       match: (p) => p.startsWith(`/${lang}/companies`),
     },
     {
-      href: `/${lang}/compare`,
+      href: `/${lang}/vs`,
       label: labels.compare,
-      match: (p) => p.startsWith(`/${lang}/compare`),
+      match: (p) =>
+        p.startsWith(`/${lang}/vs`) ||
+        p.startsWith(`/${lang}/compare`) ||
+        p.startsWith(`/${lang}/race`),
     },
     {
       href: `/${lang}/community`,

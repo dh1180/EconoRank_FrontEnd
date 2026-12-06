@@ -34,3 +34,23 @@ test("serializeJsonLd escapes closing script angle brackets safely", () => {
   assert.ok(!out.includes("</script>"));
   assert.ok(out.includes("\\u003c/script>"));
 });
+
+import {
+  parseVsSlug,
+  canonicalVsSlug,
+  buildStagedSeoVsSlugs,
+} from "../src/lib/matchups.ts";
+
+test("parseVsSlug handles country-vs-country and company-vs-country tickers", () => {
+  assert.deepEqual(parseVsSlug("kor-vs-jpn"), { leftRaw: "kor", rightRaw: "jpn" });
+  assert.deepEqual(parseVsSlug("005930.KS-vs-KOR"), {
+    leftRaw: "005930.KS",
+    rightRaw: "KOR",
+  });
+  assert.equal(parseVsSlug("kor-vs-kor"), null);
+  assert.equal(canonicalVsSlug("NVDA", "KOR"), "nvda-vs-kor");
+  const staged = buildStagedSeoVsSlugs();
+  assert.ok(staged.includes("usa-vs-chn"));
+  assert.ok(staged.includes("jpn-vs-kor") || staged.includes("kor-vs-jpn"));
+  assert.ok(staged.includes("nvda-vs-kor"));
+});

@@ -2,7 +2,7 @@
 import { useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { countryName, regionName } from "@/lib/geography";
-import { metricAmount, fullAmount, type Metric, type Ranking } from "@/lib/api";
+import { metricAmount, metricUnit, fullAmount, type Metric, type Ranking } from "@/lib/api";
 import { dictionary, type Locale } from "@/lib/i18n";
 import CountryFlag from "@/components/CountryFlag";
 import { statusName } from "@/components/Provenance";
@@ -44,8 +44,8 @@ export default function RankingsExplorer({
     tableTopRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
-  const unitLabel = metric === "ppp" ? "Int$" : "US$";
-  const topLeaderValue = items[0]?.value ?? 1;
+  const unitLabel = metricUnit(metric);
+  const topLeaderValue = Math.max(0.0001, Math.abs(items[0]?.value ?? 1));
 
   const worldTotal = useMemo(
     () => items.reduce((sum, r) => sum + r.value, 0),
@@ -135,7 +135,9 @@ export default function RankingsExplorer({
 
   return (
     <>
-      {metric !== "gdppc" && regionShares.length > 0 && worldTotal > 0 && (
+      {(metric === "gdp" || metric === "ppp" || metric === "pop") &&
+        regionShares.length > 0 &&
+        worldTotal > 0 && (
         <div className="region-share-box">
           <div className="region-share-head">
             <span className="region-share-title">{t.regionalShare}</span>

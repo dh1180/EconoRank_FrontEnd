@@ -43,7 +43,7 @@ export default function Shell({
             labels={{
               rankings: t.rankings,
               companies: t.companies,
-              compare: t.compare,
+              compare: t.vsHubNav,
               community: t.community,
             }}
           />
