@@ -214,32 +214,32 @@ export default async function Rankings({
         className="home-hub-strip"
         aria-label={t.vsHubTitle}
       >
-        <Link href={`/${lang}/vs/kor-vs-jpn`} className="panel home-hub-card">
-          <span className="eyebrow">HOT VS MATCHUP</span>
+        <Link href={`/${lang}/vs/usa-vs-chn`} className="panel home-hub-card">
+          <span className="eyebrow">SUPERPOWER MATCHUP</span>
           <strong>
-            <CountryFlag code="KOR" size="sm" />{" "}
-            {countryName("KOR", "Korea", lang)} vs{" "}
-            <CountryFlag code="JPN" size="sm" />{" "}
-            {countryName("JPN", "Japan", lang)}
+            <CountryFlag code="USA" size="sm" />{" "}
+            {countryName("USA", "United States", lang)} vs{" "}
+            <CountryFlag code="CHN" size="sm" />{" "}
+            {countryName("CHN", "China", lang)}
           </strong>
           <small className="muted">
             {lang === "ko"
-              ? "1980→2031 1인당 GDP 역전 드라마 & 9대 지표 비교 →"
+              ? "1980→2031 명목 GDP · PPP 패권 격차 & 9대 지표 비교 →"
               : lang === "ja"
-                ? "1980→2031 1人当たりGDP推移 & 9指標対決 →"
-                : "1980–2031 GDP per capita crossover & 9 indicators →"}
+                ? "1980→2031 名目GDP・PPPの推移 & 主要9指標対決 →"
+                : "1980–2031 GDP & PPP trajectory across all 9 IMF indicators →"}
           </small>
         </Link>
 
-        <Link href={`/${lang}/vs/nvda-vs-kor`} className="panel home-hub-card">
+        <Link href={`/${lang}/vs/nvda-vs-deu`} className="panel home-hub-card">
           <span className="eyebrow">COMPANY VS COUNTRY</span>
-          <strong>🏢 NVIDIA vs 🌍 {countryName("KOR", "Korea", lang)}</strong>
+          <strong>🏢 NVIDIA vs 🌍 {countryName("DEU", "Germany", lang)}</strong>
           <small className="muted">
             {lang === "ko"
-              ? "엔비디아가 국가였다면 세계 GDP 몇 위일까? →"
+              ? "글로벌 빅테크 시총을 세계 주요국 GDP에 대입하면 몇 위? →"
               : lang === "ja"
-                ? "NVIDIAが国だったら世界GDP何位？ →"
-                : "If NVIDIA were a country, where would its GDP rank? →"}
+                ? "巨大テック企業の時価総額を国家GDPと比べると何位相当？ →"
+                : "How do mega-cap companies stack up against G7 national GDPs? →"}
           </small>
         </Link>
 

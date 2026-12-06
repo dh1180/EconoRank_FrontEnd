@@ -5,33 +5,33 @@ export const TOP_ECONOMY_CODES = [
 ] as const;
 
 export const FEATURED_COMPANY_VS_COUNTRY: { symbol: string; country: string }[] = [
-  { symbol: "NVDA", country: "KOR" },
-  { symbol: "NVDA", country: "JPN" },
   { symbol: "NVDA", country: "DEU" },
-  { symbol: "AAPL", country: "KOR" },
+  { symbol: "NVDA", country: "JPN" },
   { symbol: "AAPL", country: "FRA" },
-  { symbol: "AAPL", country: "ITA" },
+  { symbol: "AAPL", country: "GBR" },
   { symbol: "MSFT", country: "GBR" },
-  { symbol: "MSFT", country: "CAN" },
-  { symbol: "AMZN", country: "BRA" },
-  { symbol: "GOOG", country: "AUS" },
-  { symbol: "TSM", country: "TWN" },
-  { symbol: "005930.KS", country: "KOR" },
-  { symbol: "005930.KS", country: "VNM" },
-  { symbol: "000660.KS", country: "SGP" },
-  { symbol: "7203.T", country: "THA" },
+  { symbol: "MSFT", country: "ITA" },
+  { symbol: "AMZN", country: "CAN" },
+  { symbol: "GOOG", country: "BRA" },
+  { symbol: "META", country: "AUS" },
+  { symbol: "TSM", country: "ESP" },
+  { symbol: "AVGO", country: "NLD" },
+  { symbol: "TSLA", country: "CHE" },
+  { symbol: "BRK.B", country: "SAU" },
+  { symbol: "WMT", country: "POL" },
+  { symbol: "NVDA", country: "KOR" },
 ];
 
 export const RIVAL_PRESETS: Record<string, string[]> = {
-  KOR: ["JPN", "TWN", "DEU", "USA", "CHN", "AUS", "CAN", "ITA"],
-  JPN: ["KOR", "DEU", "IND", "CHN", "USA", "GBR", "FRA", "TWN"],
-  USA: ["CHN", "DEU", "JPN", "IND", "GBR", "KOR", "CAN", "MEX"],
-  CHN: ["USA", "IND", "JPN", "DEU", "KOR", "RUS", "VNM", "IDN"],
-  DEU: ["JPN", "GBR", "FRA", "USA", "IND", "ITA", "KOR", "CHE"],
-  IND: ["CHN", "JPN", "DEU", "GBR", "USA", "IDN", "BRA", "KOR"],
-  TWN: ["KOR", "SGP", "JPN", "CHN", "NLD", "CHE", "MYS", "VNM"],
+  USA: ["CHN", "DEU", "JPN", "IND", "GBR", "FRA", "CAN", "MEX"],
+  CHN: ["USA", "IND", "JPN", "DEU", "GBR", "RUS", "BRA", "IDN"],
+  DEU: ["JPN", "GBR", "FRA", "USA", "IND", "ITA", "ESP", "CHE"],
+  JPN: ["DEU", "IND", "CHN", "USA", "GBR", "FRA", "KOR", "CAN"],
+  IND: ["CHN", "JPN", "DEU", "GBR", "USA", "IDN", "BRA", "FRA"],
   GBR: ["FRA", "DEU", "IND", "ITA", "CAN", "JPN", "USA", "ESP"],
-  FRA: ["GBR", "DEU", "ITA", "ESP", "JPN", "KOR", "CAN", "BRA"],
+  FRA: ["GBR", "DEU", "ITA", "ESP", "JPN", "CAN", "USA", "NLD"],
+  KOR: ["JPN", "TWN", "ITA", "CAN", "AUS", "ESP", "DEU", "USA"],
+  TWN: ["SGP", "KOR", "JPN", "NLD", "CHE", "MYS", "VNM", "POL"],
 };
 
 export function rivalCountriesFor(code: string): string[] {

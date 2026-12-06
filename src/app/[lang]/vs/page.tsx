@@ -98,14 +98,14 @@ export default async function VsHubPage({
     .slice(0, 100);
 
   const hotMatchups = [
-    { a: "KOR", b: "JPN", tag: "GDP per capita" },
     { a: "USA", b: "CHN", tag: "Superpower GDP" },
-    { a: "NVDA", b: "KOR", tag: "Company vs Country" },
-    { a: "JPN", b: "IND", tag: "Top 5 Shift" },
-    { a: "KOR", b: "TWN", tag: "Tech Tigers" },
-    { a: "AAPL", b: "FRA", tag: "Big Tech vs G7" },
     { a: "DEU", b: "JPN", tag: "#3 Economy" },
-    { a: "005930.KS", b: "VNM", tag: "Samsung vs Vietnam" },
+    { a: "JPN", b: "IND", tag: "Top 5 Shift" },
+    { a: "NVDA", b: "DEU", tag: "Big Tech vs G7" },
+    { a: "GBR", b: "FRA", tag: "Europe Rivals" },
+    { a: "AAPL", b: "FRA", tag: "Company vs Country" },
+    { a: "BRA", b: "MEX", tag: "LatAm Leaders" },
+    { a: "CAN", b: "ITA", tag: "G7 Per Capita" },
   ];
 
   const cMap = new Map(countries.map((c) => [c.code, c]));
@@ -190,9 +190,11 @@ export default async function VsHubPage({
             <tbody>
               {combinedTop100.map((item, idx) => {
                 const pct = Math.max(2, (item.value / leaderVal) * 100);
+                const nearestCountry =
+                  gdpRows.find((r) => r.value <= item.value)?.code ?? "DEU";
                 const vsTarget =
                   item.kind === "company"
-                    ? canonicalVsSlug(item.symbol, lang === "ko" ? "KOR" : "JPN")
+                    ? canonicalVsSlug(item.symbol, nearestCountry)
                     : canonicalVsSlug(
                         item.code,
                         item.code === "USA" ? "CHN" : "USA",

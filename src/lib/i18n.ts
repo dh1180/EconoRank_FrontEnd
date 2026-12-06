@@ -373,7 +373,7 @@ const ko: Dictionary = {
   translating: "번역 중…",
   translatedTag: "번역됨",
   findCountry: "국가 검색",
-  countrySearchHint: "국가명 또는 코드 (예: 대한, USA)",
+  countrySearchHint: "국가명 또는 코드 (예: 미국, JPN)",
   selectedCount: "선택됨",
   activeComparison: "선택한 국가",
   economicOverview: "년 경제 현황",

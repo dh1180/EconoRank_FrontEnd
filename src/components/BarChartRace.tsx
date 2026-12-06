@@ -38,11 +38,9 @@ export default function BarChartRace({
   const [payload, setPayload] = useState<SeriesPayload | null>(initialData ?? null);
   const [loading, setLoading] = useState(!initialData);
   const [playing, setPlaying] = useState(false);
-  const [speedMs, setSpeedMs] = useState(420);
+  const [speedMs, setSpeedMs] = useState(850);
   const [regionFilter, setRegionFilter] = useState<string>("ALL");
-  const [pinCode, setPinCode] = useState<string>(
-    lang === "ko" ? "KOR" : lang === "ja" ? "JPN" : "USA",
-  );
+  const [pinCode, setPinCode] = useState<string>("");
 
   useEffect(() => {
     if (metric === "gdp" && initialData) {
@@ -185,13 +183,22 @@ export default function BarChartRace({
         <span className="bar-race-year-readout mono">{activeYear}</span>
 
         <div className="bar-race-SpeedAndPin">
-          <button
-            type="button"
-            className={`pill ${speedMs === 220 ? "active" : ""}`}
-            onClick={() => setSpeedMs((s) => (s === 220 ? 420 : 220))}
-          >
-            {speedMs === 220 ? "2x" : "1x"}
-          </button>
+          {(
+            [
+              [1300, "0.5x"],
+              [850, "1x"],
+              [480, "2x"],
+            ] as const
+          ).map(([ms, lbl]) => (
+            <button
+              key={lbl}
+              type="button"
+              className={`pill ${speedMs === ms ? "active" : ""}`}
+              onClick={() => setSpeedMs(ms)}
+            >
+              {lbl}
+            </button>
+          ))}
           <select
             className="bar-race-select"
             value={regionFilter}

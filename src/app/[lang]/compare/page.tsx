@@ -52,7 +52,7 @@ export default async function Compare({
   const raw = q.country,
     selected = comparisonCodes(
       raw === undefined
-        ? ["USA", "KOR", "JPN"]
+        ? ["USA", "CHN", "DEU", "JPN"]
         : Array.isArray(raw)
           ? raw
           : [raw],

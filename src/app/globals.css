@@ -5295,7 +5295,7 @@ html[data-theme="dark"] .admin-tab.active {
   display: block;
   height: 100%;
   border-radius: 999px;
-  transition: width 0.34s linear;
+  transition: width 0.72s cubic-bezier(0.25, 0.8, 0.25, 1);
 }
 .bar-race-val {
   text-align: right;

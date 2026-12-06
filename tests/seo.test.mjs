@@ -52,5 +52,5 @@ test("parseVsSlug handles country-vs-country and company-vs-country tickers", ()
   const staged = buildStagedSeoVsSlugs();
   assert.ok(staged.includes("usa-vs-chn"));
   assert.ok(staged.includes("jpn-vs-kor") || staged.includes("kor-vs-jpn"));
-  assert.ok(staged.includes("nvda-vs-kor"));
+  assert.ok(staged.includes("nvda-vs-deu"));
 });

@@ -124,6 +124,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
+function hasBatchim(word: string): boolean {
+  if (!word) return false;
+  const code = word.charCodeAt(word.length - 1);
+  if (code < 0xac00 || code > 0xd7a3) return false;
+  return (code - 0xac00) % 28 !== 0;
+}
+
 function buildCountrySummaryText(
   lang: Locale,
   year: number,
@@ -176,11 +183,12 @@ function buildCountrySummaryText(
     ((l1980 < r1980 && lPc > rPc) || (l1980 > r1980 && lPc < rPc));
 
   if (lang === "ko") {
+    const wa = hasBatchim(leftName) ? "과" : "와";
     const p1 = gdpRatio
       ? `${year}년 IMF WEO 기준 ${gdpRatio.winner}의 명목 GDP는 ${gdpRatio.loser}의 약 ${gdpRatio.mult}배 규모입니다.`
-      : `${year}년 IMF WEO 공식 데이터를 기준으로 ${leftName}와(과) ${rightName}의 핵심 거시지표를 비교합니다.`;
+      : `${year}년 IMF WEO 공식 데이터를 기준으로 ${leftName}${wa} ${rightName}의 핵심 거시지표를 비교합니다.`;
     const p2 = pcDiff
-      ? ` 1인당 명목 GDP에서는 ${pcDiff.winner}이(가) ${pcDiff.loser}보다 +${pcDiff.pct}% 앞서 있습니다.`
+      ? ` 1인당 명목 GDP에서는 ${pcDiff.winner}${hasBatchim(pcDiff.winner) ? "이" : "가"} ${pcDiff.loser}보다 +${pcDiff.pct}% 앞서 있습니다.`
       : "";
     const p3 = flipped
       ? ` 특히 1980년 이후 장기 추이에서 두 국가의 1인당 소득 순위가 역전되는 극적인 변화가 나타났습니다.`

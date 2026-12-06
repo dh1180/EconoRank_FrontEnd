@@ -18,8 +18,8 @@ export default function VsCustomBuilder({
 }) {
   const router = useRouter();
   const t = dictionary(lang);
-  const [left, setLeft] = useState(lang === "ko" ? "KOR" : "USA");
-  const [right, setRight] = useState(lang === "ko" ? "JPN" : "CHN");
+  const [left, setLeft] = useState("USA");
+  const [right, setRight] = useState("CHN");
 
   function handleGo() {
     if (!left || !right || left.toLowerCase() === right.toLowerCase()) return;
