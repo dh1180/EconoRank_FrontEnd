@@ -261,8 +261,11 @@ export default function CountryTrendChart({
             const isActive = p.year === activePoint.year;
             const step =
               points.length > 40 ? 10 : points.length > 20 ? 5 : points.length > 12 ? 2 : 1;
+            const lastYear = points[points.length - 1].year;
+            const tooCloseToEnd =
+              idx !== points.length - 1 && lastYear - p.year < Math.max(2, step * 0.45);
             const showLabel =
-              idx === 0 || idx === points.length - 1 || p.year % step === 0;
+              idx === 0 || idx === points.length - 1 || (!tooCloseToEnd && p.year % step === 0);
             const hitW = Math.max(8, chartW / Math.max(1, points.length));
             return (
               <g

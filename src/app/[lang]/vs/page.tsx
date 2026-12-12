@@ -177,14 +177,14 @@ export default async function VsHubPage({
         </div>
 
         <div className="table-wrap">
-          <table>
+          <table className="combined-top100-table">
             <thead>
               <tr>
-                <th>#</th>
+                <th className="comb-rank-col">#</th>
                 <th>{lang === "ko" ? "국가 / 기업" : "Economy / Company"}</th>
-                <th>{lang === "ko" ? "구분" : "Type"}</th>
+                <th className="comb-type-col">{lang === "ko" ? "구분" : "Type"}</th>
                 <th className="numeric">{lang === "ko" ? "규모 (US$)" : "Scale (US$)"}</th>
-                <th className="numeric">VS</th>
+                <th className="numeric comb-vs-col">VS</th>
               </tr>
             </thead>
             <tbody>
@@ -204,7 +204,7 @@ export default async function VsHubPage({
                     key={item.key}
                     className={item.kind === "company" ? "combined-co-row" : ""}
                   >
-                    <td className="mono">{String(idx + 1).padStart(2, "0")}</td>
+                    <td className="mono comb-rank-col">{String(idx + 1).padStart(2, "0")}</td>
                     <td>
                       <div className="combined-entity">
                         {item.kind === "country" ? (
@@ -213,7 +213,7 @@ export default async function VsHubPage({
                             className="combined-link"
                           >
                             <CountryFlag code={item.code} size="sm" />
-                            <strong>{item.name}</strong>
+                            <strong className="combined-name">{item.name}</strong>
                             <small className="mono muted">{item.code}</small>
                           </Link>
                         ) : (
@@ -226,7 +226,7 @@ export default async function VsHubPage({
                               name={item.name}
                               size="sm"
                             />
-                            <strong>{item.name}</strong>
+                            <strong className="combined-name">{item.name}</strong>
                             <small className="mono muted">{item.symbol}</small>
                           </Link>
                         )}
@@ -243,7 +243,7 @@ export default async function VsHubPage({
                         </div>
                       </div>
                     </td>
-                    <td>
+                    <td className="comb-type-col">
                       <span
                         className={`admin-badge ${item.kind === "company" ? "ok" : "muted"}`}
                       >
@@ -252,10 +252,10 @@ export default async function VsHubPage({
                           : `🌍 GDP #${item.countryRank}`}
                       </span>
                     </td>
-                    <td className="numeric mono">
+                    <td className="numeric mono comb-val-col">
                       <strong>${amount(item.value, lang)}</strong>
                     </td>
-                    <td className="numeric">
+                    <td className="numeric comb-vs-col">
                       <Link href={`/${lang}/vs/${vsTarget}`} className="pill">
                         VS →
                       </Link>

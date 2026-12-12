@@ -5435,3 +5435,238 @@ html[data-theme="dark"] .admin-tab.active {
     grid-template-columns: 1fr;
   }
 }
+
+/* ===== Mobile UI/UX Optimization (390px–720px) ===== */
+.header {
+  background: color-mix(in srgb, var(--canvas) 97%, transparent);
+}
+
+.tabs {
+  -webkit-overflow-scrolling: touch;
+  scroll-snap-type: x proximity;
+}
+
+@media (max-width: 720px) {
+  /* Sticky header: more opaque, compact height, >=38px touch targets */
+  .header-inner {
+    padding-top: 8px;
+    padding-bottom: 8px;
+    gap: 8px;
+  }
+  .header .brand {
+    min-height: 38px;
+    display: inline-flex;
+    align-items: center;
+  }
+  .header nav a {
+    min-height: 38px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 12px;
+  }
+  .header .theme-toggle {
+    min-width: 38px;
+    min-height: 38px;
+  }
+  .header .lang-trigger {
+    min-height: 38px;
+    padding: 0 10px;
+  }
+
+  /* Accessible touch targets (>= 38px) across pills, tabs, selects, chips */
+  .pill,
+  .preset-pill,
+  .region-pill,
+  .tab-btn,
+  .tabs > a,
+  .small-button,
+  .compare-readout-chip {
+    min-height: 38px;
+    padding-top: 7px;
+    padding-bottom: 7px;
+  }
+  .compare-custom-range {
+    min-height: 38px;
+    padding: 2px 10px;
+  }
+  .compare-custom-range select {
+    min-height: 34px;
+    font-size: 0.86rem;
+    padding: 4px 4px;
+  }
+  .bar-race-select {
+    min-height: 38px;
+    padding: 6px 12px;
+  }
+
+  /* Horizontal scroll container for SVG charts so labels remain crisp & readable */
+  .trend-svg-wrap {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 6px;
+  }
+  .trend-svg {
+    min-width: 580px;
+  }
+  .trend-legend {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .trend-legend > span {
+    white-space: nowrap;
+  }
+
+  /* Compare chart mobile spacing */
+  .compare-chart-controls,
+  .compare-chart-footer,
+  .bar-race-controls,
+  .bar-race-stage,
+  .vs-scorecard,
+  .vs-mesh-grid,
+  .poll-options-grid,
+  .poll-comments-wrap {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+  .compare-chart-readout {
+    margin-left: 16px;
+    margin-right: 16px;
+  }
+  .vs-hero {
+    padding: 18px 16px;
+  }
+  .vs-combatants {
+    padding: 14px 16px;
+  }
+
+  /* P0 Fix: Bar Chart Race 2-row layout -> 100% wide bar track + full country names */
+  .bar-race-row {
+    grid-template-columns: 38px minmax(0, 1fr) auto;
+    grid-template-rows: auto auto;
+    row-gap: 6px;
+    column-gap: 8px;
+    padding: 8px 10px;
+    background: var(--surface-subtle);
+  }
+  .bar-race-rank {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .bar-race-country {
+    grid-column: 2;
+    grid-row: 1;
+    min-height: 28px;
+    font-size: 0.9rem;
+  }
+  .bar-race-val {
+    grid-column: 3;
+    grid-row: 1;
+    font-size: 0.88rem;
+  }
+  .bar-race-track {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    height: 12px;
+    background: var(--line);
+  }
+  .bar-race-watermark-year {
+    display: none;
+  }
+
+  /* P0 Fix: VS 9-indicator Scorecard stacked layout (zero crushed middle column) */
+  .vs-score-row {
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: auto auto auto;
+    gap: 6px 10px;
+    padding: 12px 14px;
+  }
+  .vs-score-center {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    display: contents;
+  }
+  .vs-score-label {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    margin-bottom: 2px;
+    font-size: 0.86rem;
+  }
+  .vs-score-val.left {
+    grid-column: 1;
+    grid-row: 2;
+    font-size: 0.96rem;
+  }
+  .vs-score-val.right {
+    grid-column: 2;
+    grid-row: 2;
+    font-size: 0.96rem;
+  }
+  .vs-dual-bar {
+    grid-column: 1 / -1;
+    grid-row: 3;
+    height: 8px;
+  }
+
+  /* P0 Fix: Combined Top 100 Table mobile fit (zero vertical char wrap & zero overflow) */
+  .combined-top100-table {
+    width: 100%;
+    table-layout: fixed;
+  }
+  .combined-top100-table th,
+  .combined-top100-table td {
+    padding: 10px 8px;
+  }
+  .combined-top100-table .comb-type-col {
+    display: none;
+  }
+  .combined-top100-table .comb-rank-col {
+    width: 34px;
+    white-space: nowrap;
+  }
+  .combined-top100-table .comb-val-col {
+    width: 82px;
+    white-space: nowrap;
+    font-size: 0.84rem;
+  }
+  .combined-top100-table .comb-vs-col {
+    width: 68px;
+    white-space: nowrap;
+  }
+  .combined-top100-table .comb-vs-col .pill {
+    padding: 4px 10px;
+    font-size: 0.76rem;
+    min-height: 34px;
+  }
+  .combined-link {
+    min-width: 0;
+    flex-wrap: nowrap;
+  }
+  .combined-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    max-width: 100%;
+    display: inline-block;
+  }
+  .combined-link small {
+    display: none;
+  }
+  .combined-mini-bar {
+    max-width: 100%;
+  }
+}
+
+@media (max-width: 520px) {
+  .vs-hot-grid {
+    grid-template-columns: 1fr;
+  }
+  .viral-share-bar {
+    width: 100%;
+  }
+  .viral-share-bar .btn {
+    flex: 1 1 auto;
+    min-height: 40px;
+  }
+}
