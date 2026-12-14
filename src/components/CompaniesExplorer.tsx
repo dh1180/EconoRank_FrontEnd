@@ -1,7 +1,7 @@
 "use client";
 import { useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { amount, fullAmount, type Company, type CompanyFeed } from "@/lib/api";
+import { amount, fullAmount, isFreshFeed, type Company, type CompanyFeed } from "@/lib/api";
 import { countryName } from "@/lib/geography";
 import { dictionary, type Locale } from "@/lib/i18n";
 import CountryFlag from "@/components/CountryFlag";
@@ -153,10 +153,20 @@ function formatPriceUsd(price: number, locale: string) {
   }
 }
 
+export function marketTime(value: string, lang: Locale) {
+  const time = Date.parse(value);
+  if (!Number.isFinite(time)) return "—";
+  const local = lang === "ko";
+  const stamp = new Date(time + (local ? 9 * 3600_000 : 0)).toISOString();
+  return stamp.slice(0, 16).replace("T", " ") + (local ? " KST" : " UTC");
+}
+
 export default function CompaniesExplorer({
   initialFeed,
   lang,
+  onGlobalFeed,
 }: {
+  onGlobalFeed: (feed: CompanyFeed) => void;
   initialFeed: CompanyFeed;
   lang: Locale;
 }) {
@@ -194,9 +204,10 @@ export default function CompaniesExplorer({
     setCountryFilter("ALL");
     setPage(0);
     const cacheKey = `${nextRegion}|${nextExchange}`;
-    if (!force && cacheRef.current.has(cacheKey)) {
+    const cached = cacheRef.current.get(cacheKey);
+    if (!force && cached && isFreshFeed(cached)) {
       setLoadingExchange(false);
-      setFeed(cacheRef.current.get(cacheKey)!);
+      setFeed(cached);
       return;
     }
     setLoadingExchange(true);
@@ -214,6 +225,7 @@ export default function CompaniesExplorer({
       if (res.ok) {
         const next = (await res.json()) as CompanyFeed;
         if (request === latestRequest.current) {
+          if (cacheKey === "ALL|ALL") onGlobalFeed(next);
           cacheRef.current.set(cacheKey, next);
           setFeed(next);
         }
@@ -227,7 +239,8 @@ export default function CompaniesExplorer({
     }
   }
 
-  const items = feed.items;
+  const ready = !scopeError && !loadingExchange;
+  const items = useMemo(() => ready ? feed.items : [], [ready, feed]);
   const regions = initialFeed.regions?.length ? initialFeed.regions : feed.regions ?? [];
   const exchanges = initialFeed.exchanges?.length ? initialFeed.exchanges : feed.exchanges ?? [];
   const visibleExchanges = showAllExchanges ? exchanges : exchanges.slice(0, 14);
@@ -335,6 +348,12 @@ export default function CompaniesExplorer({
 
   return (
     <>
+      {ready && (
+        <p className="market-stamp" role="status">
+          <time dateTime={feed.updatedAt}>{t.lastUpdated} {marketTime(feed.updatedAt, lang)}</time>
+          {isScopedView && <span>{lang === "ko" ? "# 표시는 세계 순위" : "# = global rank"}</span>}
+        </p>
+      )}
       <div className="compact-filters equity-filters">
         <select
           aria-label={lang === "ko" ? "권역 또는 거래소 선택" : t.byExchange}
@@ -376,7 +395,7 @@ export default function CompaniesExplorer({
         >
           <div className="exchange-bar-head">
             <span className="region-share-title">{t.byRegion}</span>
-            {regionFilter !== "ALL" && (
+            {ready && regionFilter !== "ALL" && (
               <span className="exchange-active-note mono">
                 {regionLabel(regionFilter, t)} · Top {items.length} /{" "}
                 {feed.exchangeTotal ?? items.length}
@@ -390,7 +409,7 @@ export default function CompaniesExplorer({
               onClick={() => selectScope("ALL", "ALL")}
             >
               <span>{t.globalTop250}</span>
-              <small className="mono">{feed.total.toLocaleString()}</small>
+              <small className="mono">{initialFeed.total.toLocaleString(lang)}</small>
             </button>
             {regions.map((r) => (
               <button
@@ -421,7 +440,7 @@ export default function CompaniesExplorer({
             <span className="region-share-title">
               {t.byExchange} ({exchanges.length})
             </span>
-            {exchangeFilter !== "ALL" && (
+            {ready && exchangeFilter !== "ALL" && (
               <span className="exchange-active-note mono">
                 {exchangeLabel(exchangeFilter, lang)} · Top {items.length} /{" "}
                 {feed.exchangeTotal ?? items.length}
@@ -574,7 +593,7 @@ export default function CompaniesExplorer({
         </div>
         <div className="explorer-tools-right">
           <span className="result-count mono">
-            {filtered.length} / {items.length}
+            {ready ? `${filtered.length} / ${items.length}` : "—"}
           </span>
           <button
             type="button"
@@ -612,7 +631,7 @@ export default function CompaniesExplorer({
           <table>
             <caption className="sr-only">
               {lang === "ko"
-                ? "전세계 실시간 기업 시가총액 순위"
+                ? "기업 시가총액 순위"
                 : "Global companies ranked by market cap"}
             </caption>
             <thead>
@@ -742,18 +761,19 @@ export default function CompaniesExplorer({
         </div>
       )}
 
-      <aside className="provenance">
+      {ready && <aside className="provenance">
         <div className="provenance-head">
           <div>
             <p className="eyebrow">{t.sourcesHeading}</p>
             <p className="provenance-desc">
-              {feed.total.toLocaleString()} · {exchanges.length} exchanges ·{" "}
-              {feed.refreshIntervalMinutes}m TTL
+              {lang === "ko"
+                ? `조회 시 데이터를 확인하며, 갱신 후 ${feed.refreshIntervalMinutes}분 동안 같은 자료를 사용합니다.`
+                : `Data is checked on request and cached for ${feed.refreshIntervalMinutes} minutes.`}
             </p>
           </div>
           <div className="sync-pill">
             <span className="sync-dot" aria-hidden="true" />
-            <span>{feed.refreshIntervalMinutes}m TTL</span>
+            <span>{lang === "ko" ? "요청 시 갱신" : "On demand"}</span>
           </div>
         </div>
         <div className="provenance-notes" style={{ marginTop: 12 }}>
@@ -767,10 +787,10 @@ export default function CompaniesExplorer({
             {feed.source} ↗
           </a>
           <p className="refresh-note mono">
-            {t.lastUpdated} {feed.updatedAt.slice(0, 19).replace("T", " ")} UTC
+            {t.lastUpdated} {marketTime(feed.updatedAt, lang)}
           </p>
         </div>
-      </aside>
+      </aside>}
     </>
   );
 }

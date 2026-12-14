@@ -74,6 +74,24 @@ export function metricUnit(m: Metric): string {
   if (m === "growth" || m === "inflation" || m === "unemployment") return "%";
   return "";
 }
+export function isFreshFeed(
+  feed: Pick<CompanyFeed, "updatedAt" | "refreshIntervalMinutes">,
+  now = Date.now(),
+) {
+  const age = now - Date.parse(feed.updatedAt);
+  return age >= 0 && age < feed.refreshIntervalMinutes * 60_000;
+}
+
+export function observationSummary(rows: { status: string }[], labels: {
+  statusActual: string;
+  statusForecast: string;
+}) {
+  const actual = rows.some((row) => row.status === "ACTUAL");
+  const projected = rows.some((row) => row.status === "ESTIMATE_OR_FORECAST");
+  return [actual && labels.statusActual, projected && labels.statusForecast]
+    .filter(Boolean).join(" · ");
+}
+
 export function metricOf(value: string | undefined): Metric {
   return metrics.find((m) => m === value) || "gdp";
 }

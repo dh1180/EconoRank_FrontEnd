@@ -4,10 +4,11 @@ import Link from "next/link";
 import {
   metricAmount,
   metricUnit,
+  observationSummary,
   type Metric,
 } from "@/lib/api";
 import { dictionary, type Locale } from "@/lib/i18n";
-import { countryName } from "@/lib/geography";
+import { countryName, regionName } from "@/lib/geography";
 import { COMPARE_COLORS } from "@/lib/palette";
 import CountryFlag from "@/components/CountryFlag";
 
@@ -79,15 +80,14 @@ export default function BarChartRace({
   }, [metric]);
 
   useEffect(() => {
+    if (!playing || sortedYears.length < 2) return;
+    if (yearIdx >= sortedYears.length - 1) setPlaying(false);
+  }, [playing, sortedYears, yearIdx]);
+
+  useEffect(() => {
     if (!playing || sortedYears.length === 0) return;
     const id = window.setInterval(() => {
-      setYearIdx((prev) => {
-        if (prev >= sortedYears.length - 1) {
-          setPlaying(false);
-          return prev;
-        }
-        return prev + 1;
-      });
+      setYearIdx((prev) => Math.min(prev + 1, sortedYears.length - 1));
     }, speedMs);
     return () => window.clearInterval(id);
   }, [playing, speedMs, sortedYears]);
@@ -108,6 +108,12 @@ export default function BarChartRace({
     return ["ALL", ...[...s].sort()];
   }, [payload]);
 
+  useEffect(() => {
+    if (!payload || loading) return;
+    if (!regions.includes(regionFilter)) setRegionFilter("ALL");
+    if (pinCode && !countryMeta.has(pinCode)) setPinCode("");
+  }, [payload, loading, regionFilter, regions, pinCode, countryMeta]);
+
   const activeYear = sortedYears[yearIdx] ?? 1980;
   const frameRows = useMemo(() => {
     if (!payload) return [];
@@ -123,6 +129,11 @@ export default function BarChartRace({
     }));
   }, [payload, activeYear, regionFilter, countryMeta]);
 
+  const unit = metricUnit(metric);
+  const summary = observationSummary(frameRows, t);
+  const pinOptions = (payload?.countries ?? []).filter(
+    (c) => regionFilter === "ALL" || c.region === regionFilter,
+  );
   const top15 = frameRows.slice(0, 15);
   const pinnedOutside =
     pinCode && !top15.some((r) => r.code === pinCode)
@@ -165,7 +176,7 @@ export default function BarChartRace({
         <div>
           <p className="eyebrow">TIMELINE BAR CHART RACE · 1980–2031</p>
           <h2>
-            {t[metric]} <span className="trend-range">({metricUnit(metric)})</span>
+            {t[metric]} {unit && <span className="trend-range">({unit})</span>}
           </h2>
         </div>
         <select className="race-metric" aria-label={lang === "ko" ? "레이스 지표" : t.rankings}
@@ -231,12 +242,18 @@ export default function BarChartRace({
           <select
             className="bar-race-select"
             value={regionFilter}
-            onChange={(e) => setRegionFilter(e.target.value)}
+            onChange={(e) => {
+              const nextRegion = e.target.value;
+              if (nextRegion !== "ALL" && countryMeta.get(pinCode)?.region !== nextRegion) {
+                setPinCode("");
+              }
+              setRegionFilter(nextRegion);
+            }}
             aria-label={lang === "ko" ? "권역" : "Region"}
           >
             {regions.map((r) => (
               <option key={r} value={r}>
-                {r === "ALL" ? (lang === "ko" ? "전 세계" : "All Regions") : r}
+                {r === "ALL" ? (lang === "ko" ? "전 세계" : t.allRegions) : regionName(r, lang)}
               </option>
             ))}
           </select>
@@ -247,7 +264,7 @@ export default function BarChartRace({
             aria-label={lang === "ko" ? "국가 추적" : "Pin country"}
           >
             <option value="">{lang === "ko" ? "국가 추적 없음" : "No pin"}</option>
-            {(payload?.countries ?? []).map((c) => (
+            {pinOptions.map((c) => (
               <option key={c.code} value={c.code}>
                 {countryName(c.code, c.name, lang)} ({c.code})
               </option>
@@ -256,6 +273,9 @@ export default function BarChartRace({
         </div>
       </div>
 
+      {!loading && summary && (
+        <p className="race-source">{activeYear} · IMF WEO · {summary}</p>
+      )}
       <div className="bar-race-stage">
         <div className="bar-race-watermark-year mono" aria-hidden="true">
           {!loading && sortedYears.length > 0 && activeYear}

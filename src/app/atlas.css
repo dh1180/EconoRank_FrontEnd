@@ -54,6 +54,7 @@ html[data-theme="dark"] .pill.active { color: #082724; }
 html[data-theme="dark"] .rankings .rank-medal { border: none; }
 html[data-theme="dark"] .button.bar-race-play:hover { background: #008371; }
 .bar-race-play:hover { background: #005549; }
+.atlas-amount[data-unmapped="true"] { display: block; color: #ffdf97; }
 .atlas-key .atlas-selection select { font-variant-numeric: tabular-nums; }
 .atlas-legend span:last-child i { border-color: #739394; }
 .header nav, html[data-theme="dark"] .header nav {
@@ -678,4 +679,18 @@ html[data-theme="dark"] .button.bar-race-play { color: white; background: #006f6
 }
 @media (prefers-reduced-motion: reduce) {
   .atlas-land, .bar-race-fill { transition: none !important; }
+}
+
+.race-source, .market-stamp {
+  margin: 0;
+  padding: 0 clamp(14px, 2vw, 26px) 12px;
+  color: var(--muted);
+  font-size: .8rem;
+  font-variant-numeric: tabular-nums;
+}
+.market-stamp { display: flex; gap: 4px 16px; flex-wrap: wrap; }
+.market-stamp span { color: var(--accent); }
+@media (max-width: 760px) {
+  .race-source, .market-stamp { font-size: .72rem; padding-bottom: 10px; }
+  .bar-race-controls .bar-race-select { min-height: 44px; }
 }
