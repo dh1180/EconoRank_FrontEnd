@@ -65,6 +65,7 @@ export default function NavLinks({
           <Link
             key={item.href}
             href={item.href}
+            onNavigate={() => window.scrollTo({ top: 0, behavior: "instant" })}
             className={active ? "active" : undefined}
             aria-current={active ? "page" : undefined}
           >
