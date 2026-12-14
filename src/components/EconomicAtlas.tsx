@@ -36,7 +36,7 @@ export default function EconomicAtlas({
   const byCode = useMemo(() => new Map(rows.map((r) => [r.code, r])), [rows]);
   const [code, setCode] = useState(rows[0]?.code);
   const active = byCode.get(code) ?? rows[0];
-  const location = land.find(([id]) => id === active?.code || aliases[id] === active?.code);
+  const location = active && land.find(([id]) => id === active.code || aliases[id] === active.code);
   const peak = Math.max(...rows.slice(0, 5).map((r) => Math.abs(r.value)), 1e-9);
   return (
     <section className="atlas" aria-label={heading}>
@@ -99,7 +99,7 @@ export default function EconomicAtlas({
           </svg>
           {active && location && (
             <span className="atlas-pin" style={{
-              left: `${Math.max(15, Math.min(85, location[2] / 16))}%`,
+              left: `${Math.max(18, Math.min(82, location[2] / 16))}%`,
               top: `${location[3] / 7.2}%`,
             }}>
               {active.code} <b>{active.amount}</b>
@@ -117,7 +117,7 @@ export default function EconomicAtlas({
             <div className="atlas-selection">
               <CountryFlag code={active.code} size="sm" />
               <select aria-label={country} value={active.code} onChange={(e) => setCode(e.target.value)}>
-                {rows.map((r) => <option key={r.code} value={r.code}>#{r.rank} {r.name}</option>)}
+                {rows.map((r) => <option key={r.code} value={r.code}>#{r.rank} {r.name}{r === active && !location ? " · " + r.amount : ""}</option>)}
               </select>
               <Link href={`/${lang}/countries/${active.code}`} aria-label={`${active.name} · ${active.amount}`}>↗</Link>
             </div>

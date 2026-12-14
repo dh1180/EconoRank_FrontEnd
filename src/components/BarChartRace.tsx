@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
   metricAmount,
@@ -131,6 +131,27 @@ export default function BarChartRace({
   const displayRows = pinnedOutside ? [...top15, pinnedOutside] : top15;
   const leaderVal = Math.max(1, top15[0]?.value ?? 1);
 
+  // Move a country smoothly between rank slots, including two-line mobile rows.
+  const listRef = useRef<HTMLOListElement>(null);
+  const positions = useRef(new Map<string, number>());
+  useLayoutEffect(() => {
+    const next = new Map<string, number>();
+    const animate = playing && !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    listRef.current?.querySelectorAll<HTMLLIElement>("li[data-code]").forEach((node) => {
+      const code = node.dataset.code!;
+      const top = node.offsetTop;
+      const previous = positions.current.get(code);
+      next.set(code, top);
+      if (animate && previous !== undefined && previous !== top && node.animate) {
+        node.animate(
+          [{ transform: `translateY(${previous - top}px)` }, { transform: "translateY(0)" }],
+          { duration: Math.min(speedMs * 0.75, 600), easing: "cubic-bezier(.2,.7,.2,1)" },
+        );
+      }
+    });
+    positions.current = next;
+  }, [activeYear, playing, speedMs, loading, frameRows, pinCode]);
+
   function handleTogglePlay() {
     if (!playing && yearIdx >= sortedYears.length - 1) {
       setYearIdx(0);
@@ -187,9 +208,9 @@ export default function BarChartRace({
         <div className="bar-race-SpeedAndPin">
           {(
             [
-              [1300, "0.5x"],
+              [1700, "0.5x"],
               [850, "1x"],
-              [480, "2x"],
+              [425, "2x"],
             ] as const
           ).map(([ms, lbl]) => (
             <button
@@ -240,7 +261,7 @@ export default function BarChartRace({
         ) : !displayRows.length ? (
           <p className="notice" role="status">{payload ? t.empty : t.unavailable}</p>
         ) : (
-          <ol className="bar-race-list">
+          <ol className="bar-race-list" ref={listRef}>
             {displayRows.map((row) => {
               const pct = Math.max(3, (row.value / leaderVal) * 100);
               const isPinned = row.code === pinCode;
@@ -248,6 +269,7 @@ export default function BarChartRace({
               return (
                 <li
                   key={row.code}
+                  data-code={row.code}
                   className={`bar-race-row ${isPinned ? "pinned" : ""}`}
                 >
                   <span className="bar-race-rank mono">
