@@ -8,11 +8,11 @@ import CountryFlag from "@/components/CountryFlag";
 import CompanyLogo from "@/components/CompanyLogo";
 
 const COUNTRY_COLORS = [
-  "#0B6E5C",
-  "#2563EB",
+  "#079881",
+  "#427bb9",
   "#C68B2C",
-  "#7C3AED",
-  "#BE123C",
+  "#8367bb",
+  "#bd4c60",
   "#0891B2",
   "#D97706",
   "#64748B",
@@ -162,12 +162,15 @@ export default function CompaniesExplorer({
 }) {
   const t = dictionary(lang);
   const [feed, setFeed] = useState<CompanyFeed>(initialFeed);
+  const [showDistribution, setShowDistribution] = useState(false);
   const [query, setQuery] = useState("");
   const [regionFilter, setRegionFilter] = useState<string>("ALL");
   const [exchangeFilter, setExchangeFilter] = useState<string>("ALL");
   const [countryFilter, setCountryFilter] = useState<string>("ALL");
   const [page, setPage] = useState(0);
   const [loadingExchange, setLoadingExchange] = useState(false);
+  const [scopeError, setScopeError] = useState(false);
+  const latestRequest = useRef(0);
   const [showAllExchanges, setShowAllExchanges] = useState(false);
   const tableTopRef = useRef<HTMLDivElement>(null);
 
@@ -184,12 +187,15 @@ export default function CompaniesExplorer({
     nextExchange: string,
     force = false,
   ) {
+    const request = ++latestRequest.current;
+    setScopeError(false);
     setRegionFilter(nextRegion);
     setExchangeFilter(nextExchange);
     setCountryFilter("ALL");
     setPage(0);
     const cacheKey = `${nextRegion}|${nextExchange}`;
     if (!force && cacheRef.current.has(cacheKey)) {
+      setLoadingExchange(false);
       setFeed(cacheRef.current.get(cacheKey)!);
       return;
     }
@@ -207,18 +213,23 @@ export default function CompaniesExplorer({
       });
       if (res.ok) {
         const next = (await res.json()) as CompanyFeed;
-        cacheRef.current.set(cacheKey, next);
-        setFeed(next);
+        if (request === latestRequest.current) {
+          cacheRef.current.set(cacheKey, next);
+          setFeed(next);
+        }
+      } else if (request === latestRequest.current) {
+        setScopeError(true);
       }
     } catch {
+      if (request === latestRequest.current) setScopeError(true);
     } finally {
-      setLoadingExchange(false);
+      if (request === latestRequest.current) setLoadingExchange(false);
     }
   }
 
   const items = feed.items;
-  const regions = feed.regions ?? initialFeed.regions ?? [];
-  const exchanges = feed.exchanges ?? initialFeed.exchanges ?? [];
+  const regions = initialFeed.regions?.length ? initialFeed.regions : feed.regions ?? [];
+  const exchanges = initialFeed.exchanges?.length ? initialFeed.exchanges : feed.exchanges ?? [];
   const visibleExchanges = showAllExchanges ? exchanges : exchanges.slice(0, 14);
 
   const totalCap = useMemo(
@@ -324,6 +335,37 @@ export default function CompaniesExplorer({
 
   return (
     <>
+      <div className="compact-filters equity-filters">
+        <select
+          aria-label={lang === "ko" ? "권역 또는 거래소 선택" : t.byExchange}
+          value={regionFilter !== "ALL" ? "r:" + regionFilter : exchangeFilter !== "ALL" ? "x:" + exchangeFilter : "ALL"}
+          onChange={(e) => {
+            const key = e.target.value;
+            selectScope(key.startsWith("r:") ? key.slice(2) : "ALL", key.startsWith("x:") ? key.slice(2) : "ALL");
+          }}
+        >
+          <option value="ALL">{t.globalTop250}</option>
+          <optgroup label={t.byRegion}>
+            {regions.map((r) => <option key={r.code} value={"r:" + r.code}>{regionLabel(r.code, t)}</option>)}
+          </optgroup>
+          <optgroup label={t.byExchange}>
+            {exchanges.map((ex) => <option key={ex.code} value={"x:" + ex.code}>{exchangeLabel(ex.code, lang)}</option>)}
+          </optgroup>
+        </select>
+        <select
+          aria-label={t.country}
+          value={countryFilter}
+          disabled={loadingExchange || scopeError}
+          onChange={(e) => { setCountryFilter(e.target.value); setPage(0); }}
+        >
+          <option value="ALL">{lang === "ko" ? "전체 국가" : t.all}</option>
+          {countryShares.map((c) => (
+            <option key={c.key} value={c.key}>
+              {c.code ? countryName(c.code, c.name, lang) : c.name} ({c.count})
+            </option>
+          ))}
+        </select>
+      </div>
       {regions.length > 0 && (
         <div
           className="exchange-bar"
@@ -422,8 +464,16 @@ export default function CompaniesExplorer({
         </div>
       )}
 
-      {!isScopedView && topCountries.length > 0 && totalCap > 0 && (
-        <div className="region-share-box">
+      {!scopeError && !loadingExchange && !isScopedView && topCountries.length > 0 && totalCap > 0 && (
+        <div className="region-share-box" data-open={showDistribution}>
+          <button className="distribution-toggle" type="button"
+            aria-expanded={showDistribution} onClick={() => setShowDistribution(!showDistribution)}>
+            <svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+              <path d="M9 2a8 8 0 1 0 9 9H9ZM12 2v6h6a7 7 0 0 0-6-6Z"/>
+            </svg>
+            {t.shareByCountry}
+            <span aria-hidden="true">{showDistribution ? "−" : "+"}</span>
+          </button>
           <div className="region-share-head">
             <span className="region-share-title">
               {t.shareByCountry} (Top {items.length})
@@ -518,7 +568,8 @@ export default function CompaniesExplorer({
               setQuery(e.target.value);
               setPage(0);
             }}
-            placeholder={t.searchCompanies}
+            aria-label={t.searchCompanies}
+            placeholder={lang === "ko" ? "기업명, 종목 코드 또는 국가 검색" : t.searchCompanies}
           />
         </div>
         <div className="explorer-tools-right">
@@ -536,6 +587,7 @@ export default function CompaniesExplorer({
           <button
             type="button"
             className="small-button csv-btn"
+            disabled={loadingExchange || scopeError}
             onClick={exportCsv}
           >
             ↓ CSV
@@ -549,6 +601,8 @@ export default function CompaniesExplorer({
             {t.loading}
           </p>
         </div>
+      ) : scopeError ? (
+        <div className="panel-pad"><p className="notice" role="alert">{t.unavailable}</p></div>
       ) : filtered.length === 0 ? (
         <div className="panel-pad">
           <p className="notice">{t.empty}</p>
@@ -644,6 +698,7 @@ export default function CompaniesExplorer({
                       <span className="amount-val">
                         {amount(c.marketCap, lang)}
                       </span>
+                      <small className="compact-price">{t.price} {formatPriceUsd(c.priceUsd, lang)}</small>
                     </td>
                     <td className="numeric price-col">
                       <span className="price-val mono">

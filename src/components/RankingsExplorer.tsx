@@ -1,21 +1,22 @@
 "use client";
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState, useTransition } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { countryName, regionName } from "@/lib/geography";
-import { metricAmount, metricUnit, fullAmount, type Metric, type Ranking } from "@/lib/api";
+import { metrics, metricAmount, metricUnit, fullAmount, type Metric, type Ranking } from "@/lib/api";
 import { dictionary, type Locale } from "@/lib/i18n";
 import CountryFlag from "@/components/CountryFlag";
 import { statusName } from "@/components/Provenance";
 
 const REGION_COLORS: Record<string, string> = {
-  "East Asia & Pacific": "#0B6E5C",
-  "North America": "#2563EB",
-  "Europe & Central Asia": "#7C3AED",
+  "East Asia & Pacific": "#079881",
+  "North America": "#427bb9",
+  "Europe & Central Asia": "#8367bb",
   "Latin America & Caribbean": "#C68B2C",
   "South Asia": "#0891B2",
   "Middle East & North Africa": "#D97706",
   "Middle East, North Africa, Afghanistan & Pakistan": "#D97706",
-  "Sub-Saharan Africa": "#BE123C",
+  "Sub-Saharan Africa": "#bd4c60",
   "Other economies": "#64748B",
 };
 
@@ -33,6 +34,9 @@ export default function RankingsExplorer({
   lang: Locale;
 }) {
   const t = dictionary(lang);
+  const router = useRouter();
+  const [pending, startTransition] = useTransition();
+  const [showDistribution, setShowDistribution] = useState(false);
   const [query, setQuery] = useState("");
   const [selectedRegion, setSelectedRegion] = useState<string>("ALL");
   const [page, setPage] = useState(0);
@@ -137,10 +141,49 @@ export default function RankingsExplorer({
 
   return (
     <>
+      <div className="compact-filters" aria-busy={pending}>
+        <select
+          aria-label={lang === "ko" ? "경제 지표" : t.rankings}
+          value={metric}
+          disabled={pending}
+          onChange={(event) => {
+            const indicator = event.target.value;
+            startTransition(() => {
+              router.push(`/${lang}?indicator=${indicator}&year=${year}`, { scroll: false });
+            });
+          }}
+        >
+          {metrics.map((m) => <option key={m} value={m}>{t[m]}</option>)}
+        </select>
+        <select
+          aria-label={lang === "ko" ? "권역 선택" : t.allRegions}
+          value={selectedRegion}
+          onChange={(e) => {
+            setSelectedRegion(e.target.value);
+            setPage(0);
+          }}
+        >
+          <option value="ALL">{t.allRegions}</option>
+          {regionShares.map((seg) => (
+            <option key={seg.region} value={seg.region}>
+              {regionName(seg.region, lang)} · {additive && worldTotal > 0
+                ? `${(100 * seg.total / worldTotal).toFixed(1)}%` : seg.count}
+            </option>
+          ))}
+        </select>
+      </div>
       {additive &&
         regionShares.length > 0 &&
         worldTotal > 0 && (
-        <div className="region-share-box">
+        <div className="region-share-box" data-open={showDistribution}>
+          <button className="distribution-toggle" type="button"
+            aria-expanded={showDistribution} onClick={() => setShowDistribution(!showDistribution)}>
+            <svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+              <path d="M9 2a8 8 0 1 0 9 9H9ZM12 2v6h6a7 7 0 0 0-6-6Z"/>
+            </svg>
+            {t.regionalShare}
+            <span aria-hidden="true">{showDistribution ? "−" : "+"}</span>
+          </button>
           <div className="region-share-head">
             <span className="region-share-title">{t.regionalShare}</span>
             <span className="region-share-total mono">
@@ -232,7 +275,7 @@ export default function RankingsExplorer({
               setPage(0);
             }}
             aria-label={t.searchCountries}
-            placeholder={t.searchCountries}
+            placeholder={lang === "ko" ? "국가명 또는 코드 검색" : t.searchCountries}
           />
         </div>
         <div className="explorer-tools-right">
@@ -264,7 +307,10 @@ export default function RankingsExplorer({
             className="small-button csv-btn"
             onClick={exportCsv}
           >
-            ↓ CSV
+            <svg width="17" height="17" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M12 3V15M7 10L12 15L17 10M4 16V20H20V16" />
+            </svg>
+            CSV
           </button>
         </div>
       </div>
@@ -296,6 +342,7 @@ export default function RankingsExplorer({
                 </th>
                 <th scope="col" className="compare-col">
                   <span className="sr-only">{t.compare}</span>
+                  <span className="mobile-compare-label" aria-hidden="true">{lang === "ko" ? "비교" : "+"}</span>
                 </th>
               </tr>
             </thead>
@@ -372,6 +419,7 @@ export default function RankingsExplorer({
                         type="button"
                         className={`pick-btn ${isPicked ? "active" : ""}`}
                         disabled={!isPicked && compareList.length >= 5}
+                        aria-pressed={isPicked}
                         onClick={() => toggleCompare(row.code)}
                         aria-label={`${t.compare}: ${countryName(row.code, row.name, lang)}`}
                         title={
