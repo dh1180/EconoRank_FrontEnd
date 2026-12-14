@@ -86,7 +86,7 @@ export default async function LocaleLayout({
     ],
   };
   return (
-    <html lang={lang} dir={isRtl(lang) ? "rtl" : "ltr"}>
+    <html lang={lang} data-scroll-behavior="smooth" dir={isRtl(lang) ? "rtl" : "ltr"}>
       <head>
         <script
           async

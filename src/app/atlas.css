@@ -415,16 +415,19 @@ html[data-theme="dark"] .button.bar-race-play { color: white; background: #2455c
   .atlas-stories a { flex: 0 0 auto; max-width: 84vw; padding: 13px 17px; scroll-snap-align: start; gap: 14px; }
   .story-icons, .story-play { transform: scale(.9); }
   .rankings .tabs { flex: none; gap: 19px; }
+  #rankings .section-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+  .rankings .tabs, .region-pills, .exchange-pills, .bar-race-panel .tabs { scrollbar-width: none; }
+  .rankings .tabs::-webkit-scrollbar, .region-pills::-webkit-scrollbar,
+  .exchange-pills::-webkit-scrollbar, .bar-race-panel .tabs::-webkit-scrollbar { display: none; }
   .rankings .tabs a { font-size: .85rem; }
   .rankings .section-head { gap: 10px; padding: 17px 15px 9px; }
   .rankings h2 { font-size: 1.25rem; }
   .rankings .year-select-wrap label { position: absolute; clip-path: inset(50%); }
-  .rankings .year-select-wrap select { min-width: 88px; }
+  .rankings .year-select-wrap select { min-width: 78px; padding-inline: 9px; min-height: 40px; }
   .atlas-meta { font-size: .71rem; }
   .region-pills, .exchange-pills {
     flex-wrap: nowrap;
     overflow-x: auto;
-    scrollbar-width: thin;
     padding-bottom: 4px;
   }
   .region-pill, .exchange-pill { flex: none; white-space: nowrap; min-height: 38px; }
