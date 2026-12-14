@@ -159,7 +159,7 @@ export default async function Rankings({
         <Link href={`/${lang}/race`}>
           <svg className="story-play" aria-hidden="true" viewBox="0 0 50 44" fill="none">
             <path d="M4 9H37M4 22H26M4 35H16" stroke="currentColor" strokeWidth="7" strokeLinecap="round"/>
-            <circle cx="34" cy="27" r="15" fill="#224ed5" stroke="var(--surface)" strokeWidth="3"/>
+            <circle cx="34" cy="27" r="15" fill="#007d69" stroke="var(--surface)" strokeWidth="3"/>
             <path d="M31 21L40 27L31 33Z" fill="white"/>
           </svg>
           <span>
@@ -181,7 +181,7 @@ export default async function Rankings({
           <YearSelect label={t.year} year={year} years={years} />
         </div>
 
-        <div className="tabs-bar">
+        <div className={data ? "tabs-bar has-compact-filters" : "tabs-bar"}>
           <div className="tabs" role="navigation" aria-label={t.rankings}>
             {metrics.map((m) => (
               <Link

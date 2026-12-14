@@ -168,6 +168,10 @@ export default function BarChartRace({
             {t[metric]} <span className="trend-range">({metricUnit(metric)})</span>
           </h2>
         </div>
+        <select className="race-metric" aria-label={lang === "ko" ? "레이스 지표" : t.rankings}
+          value={metric} onChange={(e) => setMetric(e.target.value as Metric)}>
+          {RACE_METRICS.map((m) => <option key={m} value={m}>{t[m]}</option>)}
+        </select>
         <div className="tabs" role="tablist">
           {RACE_METRICS.map((m) => (
             <button
@@ -201,6 +205,7 @@ export default function BarChartRace({
             setYearIdx(Number(e.target.value));
           }}
           aria-label={t.year}
+          aria-valuetext={String(activeYear)}
         />
 
         <span className="bar-race-year-readout mono">{loading || !sortedYears.length ? "—" : activeYear}</span>
@@ -217,6 +222,7 @@ export default function BarChartRace({
               key={lbl}
               type="button"
               className={`pill ${speedMs === ms ? "active" : ""}`}
+              aria-pressed={speedMs === ms}
               onClick={() => setSpeedMs(ms)}
             >
               {lbl}

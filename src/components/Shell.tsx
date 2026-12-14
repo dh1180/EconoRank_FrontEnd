@@ -13,6 +13,14 @@ export default function Shell({
   children: React.ReactNode;
 }) {
   const t = dictionary(lang);
+  const labels = {
+    rankings: t.rankings,
+    companies: t.companies,
+    compare: t.vsHubNav,
+    mobileCompare: lang === "ko" ? "비교" : t.compare,
+    race: lang === "ko" ? "레이스" : lang === "ja" ? "レース" : "Race",
+    community: t.community,
+  };
   return (
     <>
       <a href="#main" className="skip">
@@ -21,32 +29,12 @@ export default function Shell({
       <header className="header">
         <div className="container header-inner">
           <Link href={`/${lang}`} className="brand" aria-label="EconoRank home">
-            <span className="brand-mark" aria-hidden="true">
-              <svg
-                width="18"
-                height="18"
-                viewBox="0 0 24 24"
-                fill="none"
-                xmlns="http://www.w3.org/2000/svg"
-              >
-                <rect x="3" y="13" width="4" height="8" rx="1.2" fill="currentColor" opacity="0.7" />
-                <rect x="10" y="8" width="4" height="13" rx="1.2" fill="currentColor" opacity="0.9" />
-                <rect x="17" y="3" width="4" height="18" rx="1.2" fill="currentColor" />
-              </svg>
-            </span>
+            <img className="brand-mark" src="/icon.svg?v=4" width="34" height="34" alt="" />
             <span className="brand-word">
               Econo<span>Rank</span>
             </span>
           </Link>
-          <NavLinks
-            lang={lang}
-            labels={{
-              rankings: t.rankings,
-              companies: t.companies,
-              compare: t.vsHubNav,
-              community: t.community,
-            }}
-          />
+          <NavLinks lang={lang} labels={labels} />
           <div className="header-controls">
             <HeaderAuth lang={lang} />
             <ThemeToggle />
@@ -54,6 +42,7 @@ export default function Shell({
           </div>
         </div>
       </header>
+      <NavLinks lang={lang} labels={labels} mobile />
       <main id="main" className="container main-content">
         {children}
       </main>

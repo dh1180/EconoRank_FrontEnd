@@ -44,7 +44,7 @@ export default async function RacePage({
 
   return (
     <>
-      <section className="page-heading">
+      <section className="page-heading race-heading">
         <p className="eyebrow">INTERACTIVE TIMELINE · IMF WEO</p>
         <h1>{t.barRaceTitle}</h1>
         <p className="lead">{t.barRaceSub}</p>
