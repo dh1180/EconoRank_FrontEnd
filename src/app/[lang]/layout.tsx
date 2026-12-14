@@ -6,6 +6,7 @@ import { siteOrigin } from "@/lib/seo";
 import Shell from "@/components/Shell";
 import JsonLd from "@/components/JsonLd";
 import "../globals.css";
+import "../atlas.css";
 
 const rawGaId = process.env.NEXT_PUBLIC_GA_ID?.trim() ?? "";
 const GA_ID = /^G-[A-Z0-9]+$/i.test(rawGaId) ? rawGaId : "";

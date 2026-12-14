@@ -45,12 +45,14 @@ export default function RankingsExplorer({
   }
 
   const unitLabel = metricUnit(metric);
-  const topLeaderValue = Math.max(0.0001, Math.abs(items[0]?.value ?? 1));
+  const topLeaderValue = Math.max(0.0001, ...items.map((item) => Math.abs(item.value)));
 
   const worldTotal = useMemo(
     () => items.reduce((sum, r) => sum + r.value, 0),
     [items],
   );
+  const additive = metric === "gdp" || metric === "ppp" || metric === "pop";
+  const perCapita = metric === "gdppc" || metric === "ppppc";
   const globalAvg = items.length > 0 ? worldTotal / items.length : 1;
 
   const regionShares = useMemo(() => {
@@ -135,7 +137,7 @@ export default function RankingsExplorer({
 
   return (
     <>
-      {(metric === "gdp" || metric === "ppp" || metric === "pop") &&
+      {additive &&
         regionShares.length > 0 &&
         worldTotal > 0 && (
         <div className="region-share-box">
@@ -229,11 +231,12 @@ export default function RankingsExplorer({
               setQuery(e.target.value);
               setPage(0);
             }}
+            aria-label={t.searchCountries}
             placeholder={t.searchCountries}
           />
         </div>
         <div className="explorer-tools-right">
-          {metric === "gdppc" && (
+          {!additive && (
             <select
               aria-label={lang === "ko" ? "권역 필터" : "Filter by region"}
               className="region-select"
@@ -281,11 +284,13 @@ export default function RankingsExplorer({
                 <th scope="col">{t.rank}</th>
                 <th scope="col">{t.country}</th>
                 <th scope="col" className="numeric">
-                  {t.value} <span className="muted">({unitLabel})</span>
+                  {t.value} {unitLabel && <span className="muted">({unitLabel})</span>}
                 </th>
-                <th scope="col" className="numeric share-col">
-                  {metric === "gdppc" ? t.vsAvg : t.share}
-                </th>
+                {(additive || perCapita) && (
+                  <th scope="col" className="numeric share-col">
+                    {perCapita ? t.vsAvg : t.share}
+                  </th>
+                )}
                 <th scope="col" className="bar-column">
                   <span className="sr-only">Relative value</span>
                 </th>
@@ -299,7 +304,7 @@ export default function RankingsExplorer({
                 const isTop3 = row.rank >= 1 && row.rank <= 3;
                 const sharePct = Math.max(
                   1,
-                  (row.value / topLeaderValue) * 100,
+                  (Math.abs(row.value) / topLeaderValue) * 100,
                 );
                 const worldShare =
                   worldTotal > 0 ? (row.value / worldTotal) * 100 : 0;
@@ -349,17 +354,16 @@ export default function RankingsExplorer({
                         {statusName(row.status, lang)}
                       </small>
                     </td>
-                    <td className="numeric share-col">
-                      <span className="share-val mono">
-                        {metric === "gdppc"
-                          ? `${avgRatio.toFixed(1)}×`
-                          : worldShare >= 0.1
-                            ? `${worldShare.toFixed(1)}%`
-                            : "<0.1%"}
-                      </span>
-                    </td>
+                    {(additive || perCapita) && (
+                      <td className="numeric share-col">
+                        <span className="share-val mono">
+                          {perCapita ? `${avgRatio.toFixed(1)}×` :
+                            worldShare >= 0.1 ? `${worldShare.toFixed(1)}%` : "<0.1%"}
+                        </span>
+                      </td>
+                    )}
                     <td className="bar-column">
-                      <div className="bar-track">
+                      <div className={row.value < 0 ? "bar-track negative" : "bar-track"}>
                         <div style={{ width: `${sharePct}%` }} />
                       </div>
                     </td>
