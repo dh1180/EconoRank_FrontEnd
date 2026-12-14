@@ -53,10 +53,9 @@ async function resolveEntity(
     const feed = await api<CompanyFeed>(
       `/companies?q=${encodeURIComponent(cleanSym)}&limit=25`,
     );
-    const exact =
-      feed.items.find((it) => it.symbol.toUpperCase() === cleanSym) ??
-      feed.items[0];
-    if (exact && exact.symbol.toUpperCase() === cleanSym) {
+    const norm = (s: string) => s.toUpperCase().replace(/\./g, "-");
+    const exact = feed.items.find((it) => norm(it.symbol) === norm(cleanSym));
+    if (exact) {
       return { kind: "company", company: exact };
     }
   } catch {}

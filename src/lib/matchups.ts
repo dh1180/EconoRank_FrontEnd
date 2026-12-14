@@ -17,7 +17,7 @@ export const FEATURED_COMPANY_VS_COUNTRY: { symbol: string; country: string }[] 
   { symbol: "TSM", country: "ESP" },
   { symbol: "AVGO", country: "NLD" },
   { symbol: "TSLA", country: "CHE" },
-  { symbol: "BRK.B", country: "SAU" },
+  { symbol: "BRK-B", country: "SAU" },
   { symbol: "WMT", country: "POL" },
   { symbol: "NVDA", country: "KOR" },
 ];
