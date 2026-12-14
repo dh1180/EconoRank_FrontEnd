@@ -1,6 +1,8 @@
 import { countryName } from "@/lib/geography";
 import Provenance, { statusName } from "@/components/Provenance";
 import CountryFlag from "@/components/CountryFlag";
+import EconomicAtlas from "@/components/EconomicAtlas";
+import CompanyLogo from "@/components/CompanyLogo";
 import RankingsExplorer from "@/components/RankingsExplorer";
 import YearSelect from "@/components/YearSelect";
 import Link from "next/link";
@@ -77,8 +79,6 @@ export default async function Rankings({
     checkedAt = status.sources.find((s) => s.provider === "imf")?.checkedAt;
   } catch {}
 
-  const topFive = allItems.slice(0, 5);
-  const topLeaderValue = Math.max(0.0001, Math.abs(allItems[0]?.value ?? 1));
   const unitLabel = metricUnit(metric);
   const origin = siteOrigin();
   const rankingsJsonLd = {
@@ -119,173 +119,64 @@ export default async function Rankings({
   return (
     <>
       <JsonLd data={rankingsJsonLd} />
-      <section className="hero">
-        <div className="hero-copy">
-          <div className="hero-badge">
-            <span className="sync-dot" aria-hidden="true" />
-            <span>{t.eyebrow}</span>
-          </div>
-          <h1>
-            {lang === "ko" ? (
-              <>
-                <span className="headline-line">세계 경제를 보는</span>
-                <span className="headline-line hero-accent">더 선명한 시선.</span>
-              </>
-            ) : lang === "en" ? (
-              <>
-                A clearer view of the{" "}
-                <em className="hero-serif">global economy.</em>
-              </>
-            ) : (
-              t.headline
-            )}
-          </h1>
-          <p className="lead">{t.intro}</p>
-          <div className="hero-actions">
-            <a className="button button-bright" href="#rankings">
-              {t.view}
-            </a>
-            <Link className="button button-glass" href={`/${lang}/vs`}>
-              {t.vsHubNav} →
-            </Link>
-          </div>
-        </div>
+      <EconomicAtlas
+        key={`${metric}-${year}-${lang}`}
+        rows={allItems.map(({ code, name, rank, value }) => ({
+          code, rank, value,
+          name: countryName(code, name, lang),
+          amount: metricAmount(value, metric, lang),
+        }))}
+        lang={lang}
+        heading={lang === "ko" ? "세계 경제 순위" : t.rankings}
+        title={t[metric]}
+        year={year}
+        unit={unitLabel}
+        view={t.fullRankings}
+        country={t.country}
+        rank={t.rank}
+        empty={data ? t.empty : t.unavailable}
+      />
 
-        <div
-          className="hero-snapshot"
-          aria-label={lang === "ko" ? "상위 5개국 요약" : "Top 5 economies snapshot"}
-        >
-          <div className="snapshot-head">
-            <div>
-              <span className="snapshot-kicker">{t.liveLeaderboard}</span>
-              <strong>{t[metric]}</strong>
-            </div>
-            <span className="snapshot-pill">
-              {year ?? "—"} · {unitLabel}
-            </span>
-          </div>
-          {topFive.length > 0 ? (
-            <ol className="snapshot-list">
-              {topFive.map((row) => {
-                const pct = Math.max(4, (row.value / topLeaderValue) * 100);
-                return (
-                  <li key={row.code}>
-                    <Link
-                      href={`/${lang}/countries/${row.code}`}
-                      className="snapshot-row"
-                    >
-                      <div className="snapshot-row-top">
-                        <span className="snapshot-country">
-                          <span className={`snapshot-rank rank-${row.rank}`}>
-                            {row.rank.toString().padStart(2, "0")}
-                          </span>
-                          <CountryFlag code={row.code} size="sm" />
-                          <span className="snapshot-code">{row.code}</span>
-                          <span className="snapshot-name">
-                            {countryName(row.code, row.name, lang)}
-                          </span>
-                        </span>
-                        <span className="snapshot-val">
-                          {metricAmount(row.value, metric, lang)}
-                        </span>
-                      </div>
-                      <div className="snapshot-track">
-                        <span style={{ width: `${pct}%` }} />
-                      </div>
-                    </Link>
-                  </li>
-                );
-              })}
-            </ol>
-          ) : (
-            <div className="snapshot-empty">
-              <p>ECONO / RANK</p>
-              <strong>IMF World Economic Outlook (WEO)</strong>
-            </div>
-          )}
-          <div className="snapshot-foot">
-            <span>IMF WEO</span>
-            <a href="#rankings">{t.fullRankings} ↓</a>
-          </div>
-        </div>
-      </section>
-
-      <section
-        className="home-hub-strip"
-        aria-label={t.vsHubTitle}
-      >
-        <Link href={`/${lang}/vs/usa-vs-chn`} className="panel home-hub-card">
-          <span className="eyebrow">SUPERPOWER MATCHUP</span>
-          <strong>
-            <CountryFlag code="USA" size="sm" />{" "}
-            {countryName("USA", "United States", lang)} vs{" "}
-            <CountryFlag code="CHN" size="sm" />{" "}
-            {countryName("CHN", "China", lang)}
-          </strong>
-          <small className="muted">
-            {lang === "ko"
-              ? "1980→2031 명목 GDP · PPP 패권 격차 & 9대 지표 비교 →"
-              : lang === "ja"
-                ? "1980→2031 名目GDP・PPPの推移 & 主要9指標対決 →"
-                : "1980–2031 GDP & PPP trajectory across all 9 IMF indicators →"}
-          </small>
+      <section className="atlas-stories" aria-label={t.vsHubTitle}>
+        <Link href={`/${lang}/vs/usa-vs-chn`}>
+          <span className="story-icons">
+            <CountryFlag code="USA" size="lg" /><CountryFlag code="CHN" size="lg" />
+          </span>
+          <span>
+            <small>{lang === "ko" ? "국가별 경제 지표 비교" : t.compare}</small>
+            <strong>{countryName("USA", "United States", lang)} <em>vs</em> {countryName("CHN", "China", lang)}</strong>
+          </span>
         </Link>
-
-        <Link href={`/${lang}/vs/nvda-vs-deu`} className="panel home-hub-card">
-          <span className="eyebrow">COMPANY VS COUNTRY</span>
-          <strong>🏢 NVIDIA vs 🌍 {countryName("DEU", "Germany", lang)}</strong>
-          <small className="muted">
-            {lang === "ko"
-              ? "글로벌 빅테크 시총을 세계 주요국 GDP에 대입하면 몇 위? →"
-              : lang === "ja"
-                ? "巨大テック企業の時価総額を国家GDPと比べると何位相当？ →"
-                : "How do mega-cap companies stack up against G7 national GDPs? →"}
-          </small>
+        <Link href={`/${lang}/vs/nvda-vs-deu`}>
+          <span className="story-icons">
+            <CompanyLogo symbol="NVDA" name="NVIDIA" /><CountryFlag code="DEU" size="lg" />
+          </span>
+          <span>
+            <small>{lang === "ko" ? "기업 시총과 국가 GDP" : t.marketCap + " / GDP"}</small>
+            <strong>NVIDIA <em>vs</em> {countryName("DEU", "Germany", lang)}</strong>
+          </span>
         </Link>
-
-        <Link href={`/${lang}/race`} className="panel home-hub-card accent">
-          <span className="eyebrow">TIMELINE RACE · 1980–2031</span>
-          <strong>▶ {t.barRaceTitle}</strong>
-          <small>
-            {lang === "ko"
-              ? "50년간의 세계 경제 패권 이동 애니메이션 바로 재생 →"
-              : lang === "ja"
-                ? "50年間の世界経済ランキング変動を再生 →"
-                : "Watch 50+ years of global GDP rankings unfold →"}
-          </small>
+        <Link href={`/${lang}/race`}>
+          <svg className="story-play" aria-hidden="true" viewBox="0 0 50 44" fill="none">
+            <path d="M4 9H37M4 22H26M4 35H16" stroke="currentColor" strokeWidth="7" strokeLinecap="round"/>
+            <circle cx="34" cy="27" r="15" fill="#224ed5" stroke="var(--surface)" strokeWidth="3"/>
+            <path d="M31 21L40 27L31 33Z" fill="white"/>
+          </svg>
+          <span>
+            <small>1980 – 2031</small>
+            <strong>{lang === "ko" ? "세계 경제 순위 레이스" : t.barRaceTitle.replace(/^1980.2031\s*/, "")}</strong>
+          </span>
         </Link>
-      </section>
-
-      <section className="stats" aria-label={t.coverage}>
-        <div className="stat-card">
-          <span className="stat-label">{t.countries}</span>
-          <strong className="stat-value">{data?.total ?? "—"}</strong>
-          <small className="stat-sub">{t.officialEconomiesSub}</small>
-        </div>
-        <div className="stat-card">
-          <span className="stat-label">{t.year}</span>
-          <strong className="stat-value">{year ?? "—"}</strong>
-          <small className="stat-sub">
-            {allItems[0] ? statusName(allItems[0].status, lang) : t.latestYearSub}
-          </small>
-        </div>
-        <div className="stat-card">
-          <span className="stat-label">{t.source}</span>
-          <strong className="stat-value source-stat">
-            IMF <small>WEO</small>
-          </strong>
-          <small className="stat-sub stat-live">
-            <span className="sync-dot" aria-hidden="true" />
-            {t.imfDailySub}
-          </small>
-        </div>
       </section>
 
       <section id="rankings" className="panel rankings">
         <div className="section-head">
           <div>
-            <p className="eyebrow">ECONOMIC EXPLORER · IMF WEO</p>
             <h2>{t.rankings}</h2>
+            <p className="atlas-meta">
+              {t.countries} {data?.total ?? "—"} · IMF WEO
+              {allItems[0] && <> · {statusName(allItems[0].status, lang)}</>}
+            </p>
           </div>
           <YearSelect label={t.year} year={year} years={years} />
         </div>
@@ -304,11 +195,6 @@ export default async function Rankings({
               </Link>
             ))}
           </div>
-          {data && (
-            <span className="unit-badge">
-              {year} · {unitLabel}
-            </span>
-          )}
         </div>
 
         {!data ? (

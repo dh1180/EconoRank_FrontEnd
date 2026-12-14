@@ -149,11 +149,11 @@ export default async function VsHubPage({
                 <small className="vs-hot-tag">{tag}</small>
                 <div className="vs-hot-names">
                   <span>
-                    {aIsCountry ? <CountryFlag code={a} size="sm" /> : "🏢"} {aLabel}
+                    {aIsCountry ? <CountryFlag code={a} /> : <CompanyLogo symbol={a} name={a} size="sm" />} {aLabel}
                   </span>
                   <em>VS</em>
                   <span>
-                    {bIsCountry ? <CountryFlag code={b} size="sm" /> : "🏢"} {bLabel}
+                    {bIsCountry ? <CountryFlag code={b} /> : <CompanyLogo symbol={b} name={b} size="sm" />} {bLabel}
                   </span>
                 </div>
               </Link>

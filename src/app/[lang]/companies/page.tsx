@@ -42,7 +42,8 @@ export default async function CompaniesPage({
   } catch {}
 
   const topFive = feed?.items.slice(0, 5) ?? [];
-  const leaderCap = feed?.items[0]?.marketCap ?? 1;
+  const columns = [topFive.slice(0, 2), topFive.slice(2)].filter((col) => col.length);
+  const cap = (col: typeof topFive) => col.reduce((sum, c) => sum + c.marketCap, 0);
   const top100Cap =
     feed?.items.slice(0, 100).reduce((sum, c) => sum + c.marketCap, 0) ?? 0;
   const origin = siteOrigin();
@@ -89,89 +90,39 @@ export default async function CompaniesPage({
   return (
     <>
       <JsonLd data={companiesJsonLd} />
-      <section className="hero">
+      <section className="hero equity-hero">
         <div className="hero-copy">
           <div className="hero-badge">
             <span className="sync-dot" aria-hidden="true" />
             <span>{t.companiesBadge}</span>
           </div>
-          <h1>
-            {lang === "ko" ? (
-              <>
-                <span className="headline-line">전 세계 기업 시가총액</span>
-                <span className="headline-line hero-accent">실시간 순위.</span>
-              </>
-            ) : lang === "en" ? (
-              <>
-                World’s largest companies,{" "}
-                <em className="hero-serif">ranked live.</em>
-              </>
-            ) : (
-              t.companiesHeadline
-            )}
-          </h1>
+          <h1>{lang === "ko" ? "세계 기업 시가총액 순위" : t.companiesHeadline}</h1>
           <p className="lead">{t.companiesLead}</p>
           <div className="hero-actions">
-            <a className="button button-bright" href="#companies">
-              {t.exploreCompanies}
-            </a>
-            <Link className="button button-glass" href={`/${lang}`}>
-              {t.rankings} →
-            </Link>
+            <a className="button button-bright" href="#companies">{t.exploreCompanies} ↓</a>
+            <Link className="button button-glass" href={`/${lang}`}>{t.rankings} →</Link>
           </div>
         </div>
-
-        <div
-          className="hero-snapshot"
-          aria-label={lang === "ko" ? "시가총액 상위 5개 기업" : "Top 5 companies by market cap"}
-        >
-          <div className="snapshot-head">
-            <div>
-              <span className="snapshot-kicker">
-                {lang === "ko" ? "실시간 글로벌 TOP 5" : "LIVE GLOBAL TOP 5"}
-              </span>
-              <strong>{t.marketCap}</strong>
-            </div>
-            <span className="snapshot-pill">LIVE · US$</span>
-          </div>
-          {topFive.length > 0 ? (
-            <ol className="snapshot-list">
-              {topFive.map((c) => {
-                const pct = Math.max(6, (c.marketCap / leaderCap) * 100);
-                return (
-                  <li key={`${c.rank}-${c.symbol}`}>
-                    <a href="#companies" className="snapshot-row">
-                      <div className="snapshot-row-top">
-                        <span className="snapshot-country">
-                          <span className={`snapshot-rank rank-${c.rank}`}>
-                            {c.rank.toString().padStart(2, "0")}
-                          </span>
-                          <CompanyLogo symbol={c.symbol} name={c.name} size="sm" />
-                          <span className="snapshot-code">{c.symbol}</span>
-                          <span className="snapshot-name">{c.name}</span>
-                        </span>
-                        <span className="snapshot-val">
-                          {amount(c.marketCap, lang)}
-                        </span>
-                      </div>
-                      <div className="snapshot-track">
-                        <span style={{ width: `${pct}%` }} />
-                      </div>
+        <div className="equity-visual">
+          <p>TOP 5 · {t.marketCap} <span>US$</span></p>
+          {columns.length ? (
+            <div className="equity-map" style={{
+              gridTemplateColumns: columns.map((col) => `minmax(0, ${cap(col)}fr)`).join(" "),
+            }}>
+              {columns.map((col) => (
+                <div key={col[0].symbol} style={{
+                  gridTemplateRows: col.map((c) => `minmax(64px, ${c.marketCap}fr)`).join(" "),
+                }}>
+                  {col.map((c) => (
+                    <a key={c.symbol} href="#companies" className={`equity-tile tile-${c.rank}`} title={c.name}>
+                      <CompanyLogo symbol={c.symbol} name={c.name} />
+                      <span><small>#{c.rank} · {c.symbol}</small><strong>{amount(c.marketCap, lang)}</strong></span>
                     </a>
-                  </li>
-                );
-              })}
-            </ol>
-          ) : (
-            <div className="snapshot-empty">
-              <p>ECONO / RANK</p>
-              <strong>Live Global Market Cap</strong>
+                  ))}
+                </div>
+              ))}
             </div>
-          )}
-          <div className="snapshot-foot">
-            <span>{feed?.source ?? "CompaniesMarketCap"}</span>
-            <a href="#companies">{t.allCompanies} ↓</a>
-          </div>
+          ) : <p>{t.unavailable}</p>}
         </div>
       </section>
 

@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
   metricAmount,
@@ -53,8 +53,9 @@ export default function BarChartRace({
     fetch(`/api/rankings/series?indicator=${metric}&source=imf`, { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
       .then((d: SeriesPayload | null) => {
-        if (!cancelled && d) setPayload(d);
+        if (!cancelled) setPayload(d);
       })
+      .catch(() => { if (!cancelled) setPayload(null); })
       .finally(() => {
         if (!cancelled) setLoading(false);
       });
@@ -130,6 +131,27 @@ export default function BarChartRace({
   const displayRows = pinnedOutside ? [...top15, pinnedOutside] : top15;
   const leaderVal = Math.max(1, top15[0]?.value ?? 1);
 
+  // Move a country smoothly between rank slots, including two-line mobile rows.
+  const listRef = useRef<HTMLOListElement>(null);
+  const positions = useRef(new Map<string, number>());
+  useLayoutEffect(() => {
+    const next = new Map<string, number>();
+    const animate = playing && !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    listRef.current?.querySelectorAll<HTMLLIElement>("li[data-code]").forEach((node) => {
+      const code = node.dataset.code!;
+      const top = node.offsetTop;
+      const previous = positions.current.get(code);
+      next.set(code, top);
+      if (animate && previous !== undefined && previous !== top && node.animate) {
+        node.animate(
+          [{ transform: `translateY(${previous - top}px)` }, { transform: "translateY(0)" }],
+          { duration: Math.min(speedMs * 0.75, 600), easing: "cubic-bezier(.2,.7,.2,1)" },
+        );
+      }
+    });
+    positions.current = next;
+  }, [activeYear, playing, speedMs, loading, frameRows, pinCode]);
+
   function handleTogglePlay() {
     if (!playing && yearIdx >= sortedYears.length - 1) {
       setYearIdx(0);
@@ -163,13 +185,14 @@ export default function BarChartRace({
       </div>
 
       <div className="bar-race-controls">
-        <button type="button" className="button bar-race-play" onClick={handleTogglePlay}>
+        <button type="button" className="button bar-race-play" disabled={loading || sortedYears.length < 2} onClick={handleTogglePlay}>
           {playing ? `⏸ ${t.pauseRace}` : `▶ ${t.playRace}`}
         </button>
 
         <input
           type="range"
           className="bar-race-slider"
+          disabled={loading || sortedYears.length < 2}
           min={0}
           max={Math.max(0, sortedYears.length - 1)}
           value={yearIdx}
@@ -180,14 +203,14 @@ export default function BarChartRace({
           aria-label={t.year}
         />
 
-        <span className="bar-race-year-readout mono">{activeYear}</span>
+        <span className="bar-race-year-readout mono">{loading || !sortedYears.length ? "—" : activeYear}</span>
 
         <div className="bar-race-SpeedAndPin">
           {(
             [
-              [1300, "0.5x"],
+              [1700, "0.5x"],
               [850, "1x"],
-              [480, "2x"],
+              [425, "2x"],
             ] as const
           ).map(([ms, lbl]) => (
             <button
@@ -203,7 +226,7 @@ export default function BarChartRace({
             className="bar-race-select"
             value={regionFilter}
             onChange={(e) => setRegionFilter(e.target.value)}
-            aria-label="Region"
+            aria-label={lang === "ko" ? "권역" : "Region"}
           >
             {regions.map((r) => (
               <option key={r} value={r}>
@@ -215,12 +238,12 @@ export default function BarChartRace({
             className="bar-race-select"
             value={pinCode}
             onChange={(e) => setPinCode(e.target.value)}
-            aria-label="Pin country"
+            aria-label={lang === "ko" ? "국가 추적" : "Pin country"}
           >
             <option value="">{lang === "ko" ? "국가 추적 없음" : "No pin"}</option>
             {(payload?.countries ?? []).map((c) => (
               <option key={c.code} value={c.code}>
-                📌 {countryName(c.code, c.name, lang)} ({c.code})
+                {countryName(c.code, c.name, lang)} ({c.code})
               </option>
             ))}
           </select>
@@ -229,14 +252,16 @@ export default function BarChartRace({
 
       <div className="bar-race-stage">
         <div className="bar-race-watermark-year mono" aria-hidden="true">
-          {activeYear}
+          {!loading && sortedYears.length > 0 && activeYear}
         </div>
         {loading ? (
           <p className="muted" style={{ padding: "2rem", textAlign: "center" }}>
-            Loading 1980–2031 IMF WEO timeline...
+            {t.loading}
           </p>
+        ) : !displayRows.length ? (
+          <p className="notice" role="status">{payload ? t.empty : t.unavailable}</p>
         ) : (
-          <ol className="bar-race-list">
+          <ol className="bar-race-list" ref={listRef}>
             {displayRows.map((row) => {
               const pct = Math.max(3, (row.value / leaderVal) * 100);
               const isPinned = row.code === pinCode;
@@ -244,6 +269,7 @@ export default function BarChartRace({
               return (
                 <li
                   key={row.code}
+                  data-code={row.code}
                   className={`bar-race-row ${isPinned ? "pinned" : ""}`}
                 >
                   <span className="bar-race-rank mono">
@@ -261,6 +287,7 @@ export default function BarChartRace({
                       className="bar-race-fill"
                       style={{
                         width: `${pct}%`,
+                        transitionDuration: `${speedMs * 0.82}ms`,
                         background: barColor,
                       }}
                     />
