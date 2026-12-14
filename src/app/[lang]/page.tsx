@@ -1,5 +1,5 @@
 import { countryName } from "@/lib/geography";
-import Provenance, { statusName } from "@/components/Provenance";
+import Provenance from "@/components/Provenance";
 import CountryFlag from "@/components/CountryFlag";
 import EconomicAtlas from "@/components/EconomicAtlas";
 import CompanyLogo from "@/components/CompanyLogo";
@@ -16,6 +16,7 @@ import {
   metricUnit,
   integer,
   metricOf,
+  observationSummary,
   metrics,
   type Ranking,
   type RankingPage,
@@ -80,6 +81,7 @@ export default async function Rankings({
   } catch {}
 
   const unitLabel = metricUnit(metric);
+  const summary = observationSummary(allItems, t);
   const origin = siteOrigin();
   const rankingsJsonLd = {
     "@context": "https://schema.org",
@@ -175,7 +177,7 @@ export default async function Rankings({
             <h2>{t.rankings}</h2>
             <p className="atlas-meta">
               {t.countries} {data?.total ?? "—"} · IMF WEO
-              {allItems[0] && <> · {statusName(allItems[0].status, lang)}</>}
+              {summary && <> · {summary}</>}
             </p>
           </div>
           <YearSelect label={t.year} year={year} years={years} />
@@ -214,7 +216,7 @@ export default async function Rankings({
         )}
 
         {data && (
-          <Provenance items={data.items} lang={lang} checkedAt={checkedAt} />
+          <Provenance items={allItems} lang={lang} checkedAt={checkedAt} />
         )}
       </section>
 

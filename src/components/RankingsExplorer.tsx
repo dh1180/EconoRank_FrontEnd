@@ -3,7 +3,7 @@ import { useMemo, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { countryName, regionName } from "@/lib/geography";
-import { metrics, metricAmount, metricUnit, fullAmount, type Metric, type Ranking } from "@/lib/api";
+import { metrics, metricAmount, metricUnit, isRateMetric, fullAmount, type Metric, type Ranking } from "@/lib/api";
 import { dictionary, type Locale } from "@/lib/i18n";
 import CountryFlag from "@/components/CountryFlag";
 import { statusName } from "@/components/Provenance";
@@ -57,7 +57,12 @@ export default function RankingsExplorer({
   );
   const additive = metric === "gdp" || metric === "ppp" || metric === "pop";
   const perCapita = metric === "gdppc" || metric === "ppppc";
-  const globalAvg = items.length > 0 ? worldTotal / items.length : 1;
+  const economyMean = items.length > 0 ? worldTotal / items.length : 0;
+  const valueHeading = metric === "pop" ? t.pop : isRateMetric(metric)
+    ? (lang === "ko" ? "비율" : lang === "ja" ? "割合" : lang === "zh" ? "比率" : "%")
+    : t.value;
+  const meanLabel = lang === "ko" ? "국가 단순평균 대비" : lang === "ja" ? "各国の単純平均比"
+    : lang === "zh" ? "各经济体算术平均比" : "vs. unweighted mean";
 
   const regionShares = useMemo(() => {
     const map = new Map<string, { region: string; total: number; count: number }>();
@@ -74,7 +79,7 @@ export default function RankingsExplorer({
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return items.filter((row) => {
-      if (selectedRegion !== "ALL" && row.region.trim() !== selectedRegion) {
+      if (selectedRegion !== "ALL" && (row.region.trim() || "Other economies") !== selectedRegion) {
         return false;
       }
       if (!q) return true;
@@ -110,7 +115,7 @@ export default function RankingsExplorer({
       "Region",
       "Indicator",
       "Year",
-      `Value (${unitLabel})`,
+      unitLabel ? `Value (${unitLabel})` : "Population (people)",
       "Status",
       "Source",
     ];
@@ -330,11 +335,11 @@ export default function RankingsExplorer({
                 <th scope="col">{t.rank}</th>
                 <th scope="col">{t.country}</th>
                 <th scope="col" className="numeric">
-                  {t.value} {unitLabel && <span className="muted">({unitLabel})</span>}
+                  {valueHeading} {unitLabel && valueHeading !== unitLabel && <span className="muted">({unitLabel})</span>}
                 </th>
                 {(additive || perCapita) && (
                   <th scope="col" className="numeric share-col">
-                    {perCapita ? t.vsAvg : t.share}
+                    {perCapita ? meanLabel : t.share}
                   </th>
                 )}
                 <th scope="col" className="bar-column">
@@ -355,7 +360,7 @@ export default function RankingsExplorer({
                 );
                 const worldShare =
                   worldTotal > 0 ? (row.value / worldTotal) * 100 : 0;
-                const avgRatio = globalAvg > 0 ? row.value / globalAvg : 0;
+                const avgRatio = economyMean > 0 ? row.value / economyMean : 0;
                 const isPicked = compareList.includes(row.code);
 
                 return (
@@ -391,7 +396,7 @@ export default function RankingsExplorer({
                         </span>
                       </Link>
                     </td>
-                    <td className="numeric" title={fullAmount(row.value, lang)}>
+                    <td className="numeric" title={isRateMetric(metric) ? `${row.value}%` : fullAmount(row.value, lang)}>
                       <span className="amount-val">
                         {metricAmount(row.value, metric, lang)}
                       </span>
@@ -404,7 +409,7 @@ export default function RankingsExplorer({
                     {(additive || perCapita) && (
                       <td className="numeric share-col">
                         <span className="share-val mono">
-                          {perCapita ? `${avgRatio.toFixed(1)}×` :
+                          {perCapita ? (avgRatio > 0 && avgRatio < 0.05 ? "<0.1×" : `${avgRatio.toFixed(1)}×`) :
                             worldShare >= 0.1 ? `${worldShare.toFixed(1)}%` : "<0.1%"}
                         </span>
                       </td>

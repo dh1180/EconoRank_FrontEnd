@@ -126,9 +126,9 @@ export default function EconomicAtlas({
             <div className="atlas-selection">
               <CountryFlag code={active.code} size="sm" />
               <select aria-label={country} value={active.code} onChange={(e) => setCode(e.target.value)}>
-                {rows.map((r) => <option key={r.code} value={r.code}>#{r.rank} {r.name}{r === active && !location ? " · " + r.amount : ""}</option>)}
+                {rows.map((r) => <option key={r.code} value={r.code}>#{r.rank} {r.name}</option>)}
               </select>
-              <strong className="atlas-amount">{active.amount}</strong>
+              <strong className="atlas-amount" data-unmapped={!location}>{active.amount}</strong>
               <Link href={`/${lang}/countries/${active.code}`} aria-label={`${active.name} · ${active.amount}`}>↗</Link>
             </div>
           </div>
