@@ -6,7 +6,11 @@ const units = new Map([
 ]);
 
 let sequence = 0;
-type NoAd = (element: HTMLElement) => void;
+declare global {
+  interface Window {
+    [name: `econorankNoAd${number}`]: ((element: HTMLElement) => void) | undefined;
+  }
+}
 
 // React owns the wrapper. Only the SDK and this effect touch the inner children.
 export function attachAdFit(slot: HTMLElement) {
@@ -20,7 +24,7 @@ export function attachAdFit(slot: HTMLElement) {
   }
 
   host.hidden = false;
-  const callbacks = view as Window & Partial<Record<`econorankNoAd${number}`, NoAd>>;
+  const callbacks: Window = view;
   let activeWidth = 0;
   let removeUnit: (() => void) | undefined;
   let stopped = false;
@@ -51,6 +55,7 @@ export function attachAdFit(slot: HTMLElement) {
     ins.dataset.adHeight = String(unit.height);
 
     const script = doc.createElement("script");
+    script.type = "text/javascript";
     script.async = true;
     script.src = "https://t1.kakaocdn.net/kas/static/ba.min.js";
     const callback = `econorankNoAd${++sequence}` as const;
