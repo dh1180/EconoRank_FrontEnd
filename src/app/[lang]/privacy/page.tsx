@@ -21,8 +21,8 @@ export async function generateMetadata({
           : "Privacy Policy",
     description:
       loc === "ko"
-        ? "EconoRank의 개인정보 수집·이용, Google 로그인, Google Analytics, Google AdSense 쿠키 정책 안내"
-        : "EconoRank Privacy Policy covering Google Sign-In, IP country detection, Google Analytics, and Google AdSense cookies.",
+        ? "EconoRank의 개인정보 수집·이용, Google 로그인, Google Analytics, Google AdSense 및 카카오 애드핏 광고 쿠키 안내"
+        : "EconoRank Privacy Policy covering Google Sign-In, IP country detection, Google Analytics, Google AdSense and Kakao AdFit.",
   });
 }
 
@@ -49,10 +49,10 @@ export default async function PrivacyPage({
       </h1>
       <p className="muted">
         {isKo
-          ? "최종 업데이트: 2026년 11월 24일"
+          ? "최종 업데이트: 2026년 12월 28일"
           : isJa
-            ? "最終更新日: 2026年11月24日"
-            : "Last updated: November 24, 2026"}
+            ? "最終更新日: 2026年12月28日"
+            : "Last updated: December 28, 2026"}
       </p>
 
       {isKo ? (
@@ -84,7 +84,7 @@ export default async function PrivacyPage({
           </section>
 
           <section>
-            <h2>3. 쿠키, Google Analytics 및 Google AdSense 광고</h2>
+            <h2>3. 쿠키, 방문 통계 및 광고</h2>
             <p>
               본 서비스는 이용 환경 개선 및 무료 운영을 위해 쿠키와 제3자 도구를 사용합니다.
             </p>
@@ -113,6 +113,13 @@ export default async function PrivacyPage({
                   aboutads.info
                 </a>
                 에서 맞춤형 광고를 언제든 해제할 수 있습니다.
+              </li>
+              <li>
+                <strong>카카오 애드핏</strong> 배너가 있는 페이지에서는 카카오가 광고 제공과 성과 분석, 맞춤형 광고를 위해 쿠키, 광고 식별자, 방문 기록, IP 주소와 기기·브라우저 정보를 자동으로 수집·이용할 수 있습니다.{" "}
+                <a href="https://info.ds.kakao.com/optout.do?lang=ko" target="_blank" rel="noreferrer">
+                  카카오 맞춤형 광고 안내 및 설정
+                </a>
+                에서 수집 항목과 보유 기간을 확인하거나 맞춤형 광고를 차단할 수 있습니다.
               </li>
             </ul>
           </section>
@@ -156,7 +163,7 @@ export default async function PrivacyPage({
           </section>
 
           <section>
-            <h2>3. Cookies, Google Analytics, and Google AdSense</h2>
+            <h2>3. Cookies, Analytics and Advertising</h2>
             <ul>
               <li>
                 <strong>Essential Cookies</strong>: Language preference (<code>econorank_lang</code>), theme preference, and HTTP-only session cookies.
@@ -182,6 +189,13 @@ export default async function PrivacyPage({
                   aboutads.info
                 </a>
                 .
+              </li>
+              <li>
+                On pages with <strong>Kakao AdFit</strong> banners, Kakao may automatically collect and use cookies, advertising identifiers, browsing activity, IP addresses, and device and browser information to deliver, measure and personalize ads. See{" "}
+                <a href="https://info.ds.kakao.com/optout.do?lang=en" target="_blank" rel="noreferrer">
+                  Kakao’s personalized ad settings
+                </a>{" "}
+                for collection and retention details and opt-out options.
               </li>
             </ul>
           </section>

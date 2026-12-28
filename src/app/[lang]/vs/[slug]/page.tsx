@@ -1,3 +1,4 @@
+import AdFit from "@/components/AdFit";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
@@ -506,6 +507,7 @@ export default async function VsMatchupPage({ params }: Props) {
             })}
           </div>
         </section>
+        {comp.items.length > 0 && <AdFit placement="content" lang={lang} />}
       </>
     );
   }
@@ -746,6 +748,7 @@ export default async function VsMatchupPage({ params }: Props) {
             })}
           </div>
         </section>
+        {countryGdp !== undefined && <AdFit placement="content" lang={lang} />}
       </>
     );
   }
@@ -825,6 +828,7 @@ export default async function VsMatchupPage({ params }: Props) {
           ]}
           lang={lang}
         />
+        <AdFit placement="content" lang={lang} />
       </>
     );
   }

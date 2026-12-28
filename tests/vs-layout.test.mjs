@@ -15,6 +15,7 @@ const chrome = process.env.CHROME_BIN || "/usr/bin/google-chrome";
 // Render the actual component without a Next server, router, or remote API.
 function renderFixture(dir) {
   const files = [
+    "lib/adfit.ts", "components/AdFit.tsx",
     "lib/locales.ts", "lib/i18n.ts", "lib/geography.ts", "lib/matchups.ts",
     "components/CountryFlag.tsx", "components/CompanyLogo.tsx", "components/VsCustomBuilder.tsx",
   ];
@@ -26,15 +27,20 @@ function renderFixture(dir) {
       target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX,
       module: ts.ModuleKind.CommonJS, esModuleInterop: true,
     } });
-    writeFileSync(join(dir, fileName.split("/").pop().replace(/\.tsx?$/, ".js")), outputText);
+    const out = fileName === "components/AdFit.tsx" ? "AdFitSlot.js" : fileName.split("/").pop().replace(/\.tsx?$/, ".js");
+    writeFileSync(join(dir, out), outputText);
   }
   writeFileSync(join(dir, "package.json"), '{"type":"commonjs"}');
   writeFileSync(join(dir, "navigation.js"), "exports.useRouter = () => ({})");
   const Builder = createRequire(import.meta.url)(join(dir, "VsCustomBuilder.js")).default;
-  return (lang, countries, companies) => renderToStaticMarkup(createElement(Builder, { lang, countries, companies }));
+  const AdFit = createRequire(import.meta.url)(join(dir, "AdFitSlot.js")).default;
+  const ad = placement => renderToStaticMarkup(createElement(AdFit, { placement, lang: "ko" }));
+  return (lang, countries, companies) => '<section class="vs-hub-hero">'
+    + renderToStaticMarkup(createElement(Builder, { lang, countries, companies }))
+    + '</section>' + ad("ranking") + ad("content");
 }
 
-test("VS picker fits mobile and desktop in both themes", {skip: !existsSync(chrome) && "Requires Chrome"}, t => {
+test("VS picker and reserved AdFit sizes fit mobile and desktop in both themes", {skip: !existsSync(chrome) && "Requires Chrome"}, t => {
   const dir = mkdtempSync(resolve(".vs-layout-"));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   const render = renderFixture(dir);
@@ -48,12 +54,12 @@ test("VS picker fits mobile and desktop in both themes", {skip: !existsSync(chro
     .replace(/^@import.*$/gm, "");
   const frames = [];
   for (const [lang, body] of [["ko",ko], ["en",render("en", [], companies)]]) {
-    for (const width of [320, 390, 761, 1280]) {
+    for (const width of [319, 320, 390, 761, 1280]) {
       for (const theme of ["light", "dark"]) {
         const page = '<!doctype html><html lang="'+lang+'" data-theme="'+theme+'"><meta charset="utf-8">' +
           '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'">' +
-          '<style>'+css+'</style><main class="container"><section class="vs-hub-hero">'+body+'</section></main>';
-        frames.push('<iframe width="'+width+'" height="600" srcdoc="'+page.replaceAll("&","&amp;").replaceAll('"',"&quot;")+'"></iframe>');
+          '<style>'+css+'</style><main class="container main-content">'+body+'</main>';
+        frames.push('<iframe width="'+width+'" height="900" srcdoc="'+page.replaceAll("&","&amp;").replaceAll('"',"&quot;")+'"></iframe>');
       }
     }
   }
@@ -65,7 +71,11 @@ test("VS picker fits mobile and desktop in both themes", {skip: !existsSync(chro
       const [first, second] = [...d.querySelectorAll(".match-picker")].map(rect);
       const go = d.querySelector(".match-go");
       const controls = [...d.querySelectorAll("select, button, a")];
+      const [ranking, content] = [...d.querySelectorAll(".adfit-unit")].map(rect);
+      const [w,h] = width < 320 ? [0,0] : width < 761 ? [320,100] : [728,90];
       const fits = d.documentElement.scrollWidth === width &&
+        ranking.width === w && ranking.height === h && ranking.left >= 0 && ranking.right <= width &&
+        content.width === 300 && content.height === 250 && content.left >= 0 && content.right <= width &&
         controls.every(el => rect(el).height >= 44 && rect(el).left >= 0 && rect(el).right <= width) &&
         (width < 761 ? second.top >= first.bottom && rect(go).top >= second.bottom : first.right <= second.left && second.right <= rect(go).left);
       const style = frame.contentWindow.getComputedStyle(go);

@@ -1,3 +1,4 @@
+import AdFit from "@/components/AdFit";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
@@ -312,6 +313,7 @@ export default async function Compare({
         </section>
       </div>
       <Provenance items={items} lang={lang} />
+      {!failed && items.length > 0 && <AdFit placement="content" lang={lang} />}
     </>
   );
 }

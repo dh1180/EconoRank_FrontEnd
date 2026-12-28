@@ -1,5 +1,6 @@
 "use client";
 
+import AdFit from "@/components/AdFit";
 import { useState } from "react";
 import Link from "next/link";
 import { amount, type CompanyFeed } from "@/lib/api";
@@ -102,6 +103,8 @@ export default function CompaniesDashboard({ initialFeed, lang }: {
           </small>
         </div>
       </section>
+
+      {feed.items.length > 0 && <AdFit placement="ranking" lang={lang} />}
 
       <section id="companies" className="panel rankings">
         <div className="section-head">

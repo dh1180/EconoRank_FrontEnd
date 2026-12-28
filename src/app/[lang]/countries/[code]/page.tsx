@@ -1,3 +1,4 @@
+import AdFit from "@/components/AdFit";
 import { countryName, regionName } from "@/lib/geography";
 import Provenance, { statusName } from "@/components/Provenance";
 import CountryFlag from "@/components/CountryFlag";
@@ -366,6 +367,7 @@ export default async function CountryPage({ params }: Props) {
       />
 
       <Provenance items={data.observations} lang={lang} />
+      {data.observations.length > 0 && <AdFit placement="content" lang={lang} />}
     </>
   );
 }
