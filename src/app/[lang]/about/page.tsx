@@ -47,20 +47,20 @@ export default async function AboutPage({
           <section>
             <h2>세계 경제를 더 선명하게</h2>
             <p>
-              <strong>EconoRank</strong>는 전 세계 190개 이상 공식 경제권의 거시경제 순위와 11,000개 이상 글로벌 상장 기업의 시가총액을 한곳에서 투명하게 비교할 수 있도록 만든 독립 데이터 플랫폼입니다.
+              <strong>EconoRank</strong>는 국가별 경제 지표와 전 세계 상장 기업의 시가총액을 한곳에서 비교할 수 있는 독립 데이터 플랫폼입니다.
             </p>
           </section>
           <section>
             <h2>데이터 출처 및 원칙</h2>
             <ul>
               <li>
-                <strong>국가 거시경제(명목 GDP · 1인당 GDP · PPP GDP)</strong>: 국제통화기금(IMF) World Economic Outlook (WEO) 공식 데이터. 실적(Actual)과 전망(Estimate/Forecast)을 항상 구분하여 표기하며 결측값은 임의로 추정하지 않습니다.
+                <strong>국가별 지표</strong>는 국제통화기금(IMF)의 세계경제전망(WEO)을 사용합니다. 국가와 지표마다 실적이 집계된 마지막 연도가 달라 같은 해에도 실적과 추정·전망이 섞일 수 있습니다. 결측값은 임의로 채우지 않습니다.
               </li>
               <li>
-                <strong>글로벌 기업 시가총액</strong>: 전 세계 30개 이상 주요 증권거래소(NYSE, NASDAQ, KRX, TSE, HKEX, LSE, XETRA 등) 상장사의 시가총액 및 주가를 15분 캐시 주기로 제공합니다.
+                <strong>기업 시가총액과 주가</strong>는 CompaniesMarketCap 자료를 사용합니다. 조회 시 마지막 갱신 후 15분이 지났으면 새 자료를 요청합니다. 갱신 시각은 서버가 자료를 받은 시각입니다.
               </li>
               <li>
-                <strong>78개 언어 &amp; 글로벌 커뮤니티</strong>: 언어 장벽 없이 경제 지표를 근거로 토론할 수 있도록 78개 언어 인터페이스, 지표 카드 임베드, 온디맨드 번역 기능을 제공합니다.
+                <strong>GDP와 시가총액 비교</strong>에서는 한 해 동안 생산한 부가가치와 특정 시점의 기업 시장 가치를 같은 통화로 표시합니다. 두 값의 성격이 달라 규모를 가늠하는 용도로만 사용하세요.
               </li>
             </ul>
           </section>
@@ -80,7 +80,7 @@ export default async function AboutPage({
           <section>
             <h2>A Clearer View of the Global Economy</h2>
             <p>
-              <strong>EconoRank</strong> is an independent economic intelligence platform bringing together official IMF World Economic Outlook (WEO) country rankings and live global public company market capitalizations in 78 languages.
+              <strong>EconoRank</strong> is an independent economic intelligence platform bringing together official IMF World Economic Outlook (WEO) country rankings and global public company market capitalizations in 78 languages.
             </p>
           </section>
           <section>
@@ -90,10 +90,10 @@ export default async function AboutPage({
                 <strong>Macroeconomic Indicators (Nominal GDP, GDP per capita, PPP GDP)</strong>: Sourced exclusively from official IMF World Economic Outlook releases, clearly separating historical actuals from estimates and forecasts. Missing values are never fabricated.
               </li>
               <li>
-                <strong>Global Company Market Cap</strong>: Tracks 11,000+ public companies across 30+ national stock exchanges and 7 world regions with a 15-minute on-demand cache.
+                <strong>Company data</strong> comes from CompaniesMarketCap. Requests use a 15-minute cache. The update time shows when the server received the data.
               </li>
               <li>
-                <strong>Global Community</strong>: Embed live GDP and market-cap stat cards directly in discussions with optional on-demand translation.
+                <strong>GDP and market cap</strong> measure different things. GDP covers a year of production and market cap reflects a company’s market value at one point in time. The comparison illustrates scale.
               </li>
             </ul>
           </section>

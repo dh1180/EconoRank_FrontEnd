@@ -39,13 +39,33 @@ export function rivalCountriesFor(code: string): string[] {
   return TOP_ECONOMY_CODES.filter((c) => c !== code).slice(0, 8);
 }
 
+// A ticker may also be an ISO country code. The resolver checks countries first.
+export function companyKey(symbol: string, codes: ReadonlySet<string>) {
+  return codes.has(symbol.toUpperCase()) ? `co-${symbol}` : symbol;
+}
+
+/** Neither source needs more than its own top N to compute the joint top N. */
+export const SCALE_LIMIT = 100;
+
+export function combinedScale<C extends { value: number }, B extends { value: number }>(
+  countries: C[], companies: B[],
+): (C | B)[] {
+  if (!countries.length || companies.length < SCALE_LIMIT) return [];
+  return [...countries, ...companies].sort((a, b) => b.value - a.value).slice(0, SCALE_LIMIT);
+}
+
 export function canonicalVsSlug(left: string, right: string): string {
   return `${left.toLowerCase()}-vs-${right.toLowerCase()}`;
 }
 
 export function parseVsSlug(slug: string): { leftRaw: string; rightRaw: string } | null {
   if (!slug) return null;
-  const decoded = decodeURIComponent(slug).trim();
+  let decoded: string;
+  try {
+    decoded = decodeURIComponent(slug).trim();
+  } catch {
+    return null;
+  }
   const idx = decoded.toLowerCase().indexOf("-vs-");
   if (idx <= 0 || idx + 4 >= decoded.length) return null;
   const leftRaw = decoded.slice(0, idx).trim();

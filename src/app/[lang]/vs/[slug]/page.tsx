@@ -6,6 +6,7 @@ import {
   amount,
   metricAmount,
   metricUnit,
+  observationSummary,
   metrics,
   type Company,
   type CompanyFeed,
@@ -15,7 +16,7 @@ import {
   type Ranking,
   type RankingPage,
 } from "@/lib/api";
-import { isLocale, dictionary, type Locale } from "@/lib/i18n";
+import { dictionary, isLocale, type Locale } from "@/lib/i18n";
 import { buildAlternates, siteOrigin } from "@/lib/seo";
 import { countryName } from "@/lib/geography";
 import {
@@ -154,7 +155,7 @@ function buildCountrySummaryText(
       : null;
 
   const pcDiff =
-    lPc && rPc && rPc > 0
+    lPc && rPc && lPc !== rPc && rPc > 0
       ? lPc >= rPc
         ? {
             winner: leftName,
@@ -187,7 +188,7 @@ function buildCountrySummaryText(
       ? `${year}년 IMF WEO 기준 ${gdpRatio.winner}의 명목 GDP는 ${gdpRatio.loser}의 약 ${gdpRatio.mult}배 규모입니다.`
       : `${year}년 IMF WEO 공식 데이터를 기준으로 ${leftName}${wa} ${rightName}의 핵심 거시지표를 비교합니다.`;
     const p2 = pcDiff
-      ? ` 1인당 명목 GDP에서는 ${pcDiff.winner}${hasBatchim(pcDiff.winner) ? "이" : "가"} ${pcDiff.loser}보다 +${pcDiff.pct}% 앞서 있습니다.`
+      ? ` 1인당 명목 GDP는 ${pcDiff.winner}${hasBatchim(pcDiff.winner) ? "이" : "가"} ${pcDiff.loser}보다 ${pcDiff.pct}% 높습니다.`
       : "";
     const p3 = flipped
       ? ` 특히 1980년 이후 장기 추이에서 두 국가의 1인당 소득 순위가 역전되는 극적인 변화가 나타났습니다.`
@@ -207,7 +208,7 @@ function buildCountrySummaryText(
     return p1 + p2 + p3;
   }
   const p1 = gdpRatio
-    ? `In ${year} (IMF WEO), ${gdpRatio.winner}'s nominal GDP is ${gdpRatio.mult}× larger than ${gdpRatio.loser}'s.`
+    ? `In ${year} (IMF WEO), ${gdpRatio.winner}'s nominal GDP is ${gdpRatio.mult} times the size of ${gdpRatio.loser}'s.`
     : `Head-to-head macroeconomic comparison between ${leftName} and ${rightName} (${year} IMF WEO).`;
   const p2 = pcDiff
     ? ` On a per-capita basis, ${pcDiff.winner} leads ${pcDiff.loser} by +${pcDiff.pct}%.`
@@ -264,7 +265,8 @@ export default async function VsMatchupPage({ params }: Props) {
       api<{ countries: string[]; items: Observation[] }>(
         `/compare/series?countries=${leftC.code},${rightC.code}&source=imf`,
       ),
-    ]);
+    ]).catch(() => [null, null] as const);
+    if (!comp || !seriesData) return <p role="alert" className="notice">{t.unavailable}</p>;
 
     const leftMap = new Map<Metric, number>();
     const rightMap = new Map<Metric, number>();
@@ -363,7 +365,7 @@ export default async function VsMatchupPage({ params }: Props) {
         <section className="vs-hero panel">
           <div className="vs-hero-top">
             <div className="hero-badge">
-              <span>HEAD-TO-HEAD · IMF WEO {comp.year}</span>
+              <span>IMF WEO {comp.year} · {observationSummary(comp.items, t)}</span>
             </div>
             <ViralShareBar
               lang={lang}
@@ -424,8 +426,8 @@ export default async function VsMatchupPage({ params }: Props) {
                 Math.abs(lv ?? 0),
                 Math.abs(rv ?? 0),
               );
-              const lPct = lv !== undefined ? Math.max(4, (Math.abs(lv) / maxAbs) * 100) : 0;
-              const rPct = rv !== undefined ? Math.max(4, (Math.abs(rv) / maxAbs) * 100) : 0;
+              const lPct = lv !== undefined ? (Math.abs(lv) / maxAbs) * 100 : 0;
+              const rPct = rv !== undefined ? (Math.abs(rv) / maxAbs) * 100 : 0;
               const leftBetter =
                 lv !== undefined &&
                 rv !== undefined &&
@@ -449,10 +451,10 @@ export default async function VsMatchupPage({ params }: Props) {
                     </div>
                     <div className="vs-dual-bar">
                       <div className="vs-bar-half left">
-                        <span style={{ width: `${lPct}%` }} />
+                        <span data-negative={lv !== undefined && lv < 0} style={{ width: `${lPct}%` }} />
                       </div>
                       <div className="vs-bar-half right">
-                        <span style={{ width: `${rPct}%` }} />
+                        <span data-negative={rv !== undefined && rv < 0} style={{ width: `${rPct}%` }} />
                       </div>
                     </div>
                   </div>
@@ -526,38 +528,43 @@ export default async function VsMatchupPage({ params }: Props) {
     const [p0, p1] = await Promise.all([
       api<RankingPage>("/rankings?indicator=gdp&source=imf&page=0&size=100"),
       api<RankingPage>("/rankings?indicator=gdp&source=imf&page=1&size=100"),
-    ]);
+    ]).catch(() => [null, null] as const);
+    if (!p0 || !p1 || !p0.items.length || p0.year !== p1.year ||
+        p0.items.length + p1.items.length !== p0.total) {
+      return <p role="alert" className="notice">{t.unavailable}</p>;
+    }
     const gdpRankings: Ranking[] = [...p0.items, ...p1.items];
     const targetRow = gdpRankings.find((r) => r.code === countrySide.code);
-    const countryGdp = targetRow?.value ?? 0;
+    const countryGdp = targetRow && targetRow.value > 0 ? targetRow.value : undefined;
+    const gdpText = countryGdp === undefined ? "—" : `$${amount(countryGdp, lang)}`;
     const cName = countryName(countrySide.code, countrySide.name, lang);
 
     // Equivalent GDP rank if this company were a country
     const virtualRank =
       gdpRankings.filter((r) => r.value > companySide.marketCap).length + 1;
-    const ratio =
-      countryGdp > 0 ? companySide.marketCap / countryGdp : 0;
+    const ratio = countryGdp === undefined ? null : companySide.marketCap / countryGdp;
 
-    const headline =
-      lang === "ko"
-        ? `${companySide.name}의 실시간 시가총액(${amount(companySide.marketCap, lang)} 달러)은 국가 명목 GDP 순위에 대입하면 세계 ${virtualRank}위 수준이며, ${cName} 연간 GDP(${amount(countryGdp, lang)} 달러)의 ${(ratio * 100).toFixed(1)}% 규모입니다.`
+    const headline = ratio === null
+      ? `${cName} · ${p0.year} ${t.gdp} · ${t.missing}`
+      : lang === "ko"
+        ? `${companySide.name}의 시가총액(${amount(companySide.marketCap, lang)} 달러)은 국가 명목 GDP 순위에 대입하면 세계 ${virtualRank}위 수준이며, ${cName}의 ${p0.year}년 명목 GDP(${amount(countryGdp, lang)} 달러)의 ${(ratio * 100).toFixed(1)}% 규모입니다.`
         : lang === "ja"
           ? `${companySide.name}の時価総額（${amount(companySide.marketCap, lang)}ドル）を国家GDP順位に当てはめると世界第${virtualRank}位相当で、${cName}の名目GDPの${(ratio * 100).toFixed(1)}%にあたります。`
-          : `With a live market cap of $${amount(companySide.marketCap, lang)}, ${companySide.name} would rank #${virtualRank} among national GDPs — equivalent to ${(ratio * 100).toFixed(1)}% of ${cName}'s annual GDP ($${amount(countryGdp, lang)}).`;
+          : `With a market cap of $${amount(companySide.marketCap, lang)}, ${companySide.name} would rank #${virtualRank} among national GDPs — equivalent to ${(ratio * 100).toFixed(1)}% of ${cName}'s annual GDP ($${amount(countryGdp, lang)}).`;
 
     const shareRows: ShareCardRow[] = [
       {
         label: lang === "ko" ? "시가총액 vs 명목 GDP (US$)" : "Market Cap vs Nominal GDP",
         leftVal: `$${amount(companySide.marketCap, lang)}`,
-        rightVal: `$${amount(countryGdp, lang)}`,
-        winner: companySide.marketCap >= countryGdp ? "left" : "right",
+        rightVal: gdpText,
+        winner: ratio === null || ratio === 1 ? "tie" : ratio > 1 ? "left" : "right",
       },
       {
         label: lang === "ko" ? "세계 경제 순위 환산" : "World Rank Equivalent",
-        leftVal: `#${virtualRank} (GDP 환산)`,
+        leftVal: `#${virtualRank} (GDP)`,
         rightVal: targetRow ? `#${targetRow.rank}` : "—",
         winner:
-          targetRow && virtualRank < targetRow.rank ? "left" : "right",
+          !targetRow || virtualRank === targetRow.rank ? "tie" : virtualRank < targetRow.rank ? "left" : "right",
       },
       {
         label: lang === "ko" ? "글로벌 시총 순위 / 주가" : "Global Cap Rank / Price",
@@ -611,34 +618,30 @@ export default async function VsMatchupPage({ params }: Props) {
 
           <div className="stats" style={{ marginTop: 18, marginBottom: 0 }}>
             <div className="stat-card">
-              <span className="stat-label">{companySide.name} Market Cap</span>
+              <span className="stat-label">{companySide.name} · {t.marketCap}</span>
               <strong className="stat-value mono">${amount(companySide.marketCap, lang)}</strong>
               <small className="stat-sub">
                 {lang === "ko"
-                  ? `국가 GDP 대입 시 세계 #${virtualRank}위 급`
+                  ? `명목 GDP 기준 ${virtualRank}위 규모`
                   : `Equivalent to #${virtualRank} World GDP`}
               </small>
             </div>
             <div className="stat-card">
-              <span className="stat-label">{cName} Nominal GDP</span>
-              <strong className="stat-value mono">${amount(countryGdp, lang)}</strong>
+              <span className="stat-label">{cName} · {t.gdp}</span>
+              <strong className="stat-value mono">{gdpText}</strong>
               <small className="stat-sub">
                 {targetRow ? `#${targetRow.rank} IMF WEO (${p0.year})` : "IMF WEO"}
               </small>
             </div>
             <div className="stat-card">
               <span className="stat-label">
-                {lang === "ko" ? "체감 비율 (시총 ÷ GDP)" : "Cap-to-GDP Ratio"}
+                {lang === "ko" ? "시가총액 ÷ 명목 GDP" : "Cap-to-GDP Ratio"}
               </span>
-              <strong className="stat-value mono">{(ratio * 100).toFixed(1)}%</strong>
+              <strong className="stat-value mono">{ratio === null ? "—" : `${(ratio * 100).toFixed(1)}%`}</strong>
               <small className="stat-sub">
-                {ratio >= 1
-                  ? lang === "ko"
-                    ? `${ratio.toFixed(2)}배 더 큼`
-                    : `${ratio.toFixed(2)}× larger`
-                  : lang === "ko"
-                    ? `국가 연간 GDP의 ${(ratio * 100).toFixed(1)}%`
-                    : `${(ratio * 100).toFixed(1)}% of annual GDP`}
+                {ratio === null ? t.missing : lang === "ko"
+                  ? `연간 명목 GDP의 ${ratio.toFixed(2)}배`
+                  : `${ratio.toFixed(2)}× annual GDP`}
               </small>
             </div>
           </div>
@@ -650,7 +653,7 @@ export default async function VsMatchupPage({ params }: Props) {
               <p className="eyebrow">SCALE LADDER</p>
               <h2>{t.companyVsCountryTitle}</h2>
             </div>
-            <Link href={`/${lang}/vs`} className="btn">
+            <Link href={`/${lang}/vs#combined`} className="btn">
               TOP 100 →
             </Link>
           </div>
@@ -662,7 +665,7 @@ export default async function VsMatchupPage({ params }: Props) {
                 label: `${companySide.name} (${companySide.symbol})`,
                 code: companySide.countryCode,
                 val: companySide.marketCap,
-                rankLabel: `🏢 #${virtualRank}`,
+                rankLabel: `#${virtualRank}`,
               },
               ...nearbyLadder.map((r) => ({
                 key: r.code,
@@ -752,7 +755,7 @@ export default async function VsMatchupPage({ params }: Props) {
     const lc = leftEntity.company;
     const rc = rightEntity.company;
     const ratio =
-      rc.marketCap > 0
+      lc.marketCap > 0 && rc.marketCap > 0
         ? lc.marketCap >= rc.marketCap
           ? `${lc.name} ${(lc.marketCap / rc.marketCap).toFixed(2)}×`
           : `${rc.name} ${(rc.marketCap / lc.marketCap).toFixed(2)}×`
