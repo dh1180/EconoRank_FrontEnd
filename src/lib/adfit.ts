@@ -11,14 +11,16 @@ type NoAd = (element: HTMLElement) => void;
 // React owns the wrapper. Only the SDK and this effect touch the inner children.
 export function attachAdFit(slot: HTMLElement) {
   const host = slot.parentElement!;
-  if (!["econorank.com", "www.econorank.com"].includes(location.hostname) ||
-      window.top !== window || !window.ResizeObserver) {
+  const doc = slot.ownerDocument;
+  const view = doc.defaultView;
+  if (!view || view.top !== view || !view.ResizeObserver ||
+      !["econorank.com", "www.econorank.com"].includes(view.location.hostname)) {
     host.hidden = true;
     return;
   }
 
   host.hidden = false;
-  const callbacks = window as Window & Partial<Record<`econorankNoAd${number}`, NoAd>>;
+  const callbacks = view as Window & Partial<Record<`econorankNoAd${number}`, NoAd>>;
   let activeWidth = 0;
   let removeUnit: (() => void) | undefined;
   let stopped = false;
@@ -26,12 +28,12 @@ export function attachAdFit(slot: HTMLElement) {
   function stop() {
     stopped = true;
     observer.disconnect();
-    document.removeEventListener("visibilitychange", sync);
+    doc.removeEventListener("visibilitychange", sync);
     removeUnit?.();
   }
 
   function sync() {
-    if (stopped || document.hidden || !slot.isConnected) return;
+    if (stopped || doc.hidden || !slot.isConnected) return;
     // CSS reserves a native format before hydration. Ignore changes within a size band.
     const width = slot.clientWidth;
     if (activeWidth === width) return;
@@ -41,14 +43,14 @@ export function attachAdFit(slot: HTMLElement) {
     const unit = units.get(width);
     if (!unit) return;
 
-    const ins = document.createElement("ins");
+    const ins = doc.createElement("ins");
     ins.className = "kakao_ad_area";
     ins.style.display = "none";
     ins.dataset.adUnit = unit.id;
     ins.dataset.adWidth = String(width);
     ins.dataset.adHeight = String(unit.height);
 
-    const script = document.createElement("script");
+    const script = doc.createElement("script");
     script.async = true;
     script.src = "https://t1.kakaocdn.net/kas/static/ba.min.js";
     const callback = `econorankNoAd${++sequence}` as const;
@@ -70,8 +72,8 @@ export function attachAdFit(slot: HTMLElement) {
   }
 
   // First delivery is asynchronous, so a cancelled Strict Mode mount creates no request.
-  const observer = new ResizeObserver(sync);
+  const observer = new view.ResizeObserver(sync);
   observer.observe(slot);
-  document.addEventListener("visibilitychange", sync);
+  doc.addEventListener("visibilitychange", sync);
   return stop;
 }

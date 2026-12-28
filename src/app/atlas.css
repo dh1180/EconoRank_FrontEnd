@@ -843,6 +843,9 @@ html[data-theme="dark"] .button.bar-race-play { color: white; background: #006f6
   .main-content:has(> .atlas) > .adfit-ranking > .adfit-unit { margin-block-end: 6px; }
   .main-content:has(> .equity-hero) > .adfit-ranking > .adfit-unit { margin-block-end: 20px; }
 }
+@media (min-width: 761px) and (max-width: 783px) {
+  .main-content > .adfit-ranking { margin-inline: -14px; }
+}
 @media (max-width: 355px) {
   /* At 320px, use the page's 9px gutters without scaling or clipping the banner. */
   .main-content > .adfit-ranking { margin-inline: -9px; }
