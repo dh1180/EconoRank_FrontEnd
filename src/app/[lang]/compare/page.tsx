@@ -4,6 +4,8 @@ import Link from "next/link";
 import {
   api,
   metricAmount,
+  metricUnit,
+  isRateMetric,
   comparisonCodes,
   integer,
   metrics,
@@ -49,6 +51,7 @@ export default async function Compare({
   if (!isLocale(lang)) notFound();
   const t = dictionary(lang),
     q = await searchParams;
+  const en = dictionary("en");
   const raw = q.country,
     selected = comparisonCodes(
       raw === undefined
@@ -201,37 +204,39 @@ export default async function Compare({
           ) : (
             <>
               <CompareLineChart
+                key={chosen.map((c) => c.code).join(",")}
                 countries={chosen}
                 observations={seriesItems}
                 lang={lang}
               />
               {metrics.map((metric) => {
-              const values = items.filter((i) => i.indicator === metric),
-                max = Math.max(1, ...values.map((i) => i.value)),
-                first = values[0];
+              const values = items.filter((i) => i.indicator === metric);
+              const first = values[0];
+              // Align all bars in a card to one zero point, including contractions.
+              const min = Math.min(0, ...values.map((item) => item.value));
+              const max = Math.max(0, ...values.map((item) => item.value));
+              const span = max - min || 1;
+              const zero = (-min / span) * 100;
               return (
                 <article className="panel comparison-card" key={metric}>
                   <div className="section-head">
                     <div>
                       <p className="metric-caption">
-                        {metric === "gdp"
-                          ? "NOMINAL GDP"
-                          : metric === "gdppc"
-                            ? "GDP PER CAPITA"
-                            : "PURCHASING POWER PARITY"}
+                        {en[metric].toUpperCase()}
                       </p>
                       <h2>{t[metric]}</h2>
                     </div>
                     <span className="unit-badge">
-                      {year} · {metric === "ppp" ? "Int$" : "US$"}
+                      {[year, metricUnit(metric)].filter(Boolean).join(" · ")}
                     </span>
                   </div>
                   <div className="comparison-rows">
                     {chosen.map((c, i) => {
                       const item = values.find((v) => v.code === c.code);
-                      const ratio = item
-                        ? Math.round((item.value / max) * 100)
-                        : 0;
+                      const value = item?.value ?? 0;
+                      const ratio = !isRateMetric(metric) && max > 0
+                        ? Math.round((value / max) * 100)
+                        : null;
                       const barColor =
                         COMPARE_COLORS[i % COMPARE_COLORS.length];
                       return (
@@ -262,17 +267,19 @@ export default async function Compare({
                                 }
                               >
                                 {item
-                                  ? `${statusName(item.status, lang)} · ${ratio}%`
+                                  ? statusName(item.status, lang) + (ratio === null ? "" : ` · ${ratio === 0 && value > 0 ? "<1" : ratio}%`)
                                   : t.missing}
                               </small>
                             </div>
                           </div>
-                          <div className="comparison-bar">
+                          <div className="comparison-bar" dir="ltr" aria-hidden="true" style={{ position: "relative" }}>
+                            {min < 0 && (
+                              <i style={{ position: "absolute", insetBlock: 0, left: `min(${zero}%, 100% - 1px)`, borderLeft: "1px solid var(--muted)" }} />
+                            )}
                             <span
                               style={{
-                                width: item
-                                  ? `${Math.max(2, (item.value / max) * 100)}%`
-                                  : "0",
+                                marginLeft: `${((Math.min(value, 0) - min) / span) * 100}%`,
+                                width: `${(Math.abs(value) / span) * 100}%`,
                                 background: barColor,
                               }}
                             />

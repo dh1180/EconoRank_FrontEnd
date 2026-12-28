@@ -29,7 +29,7 @@ export const metadata: Metadata = {
     template: "%s | EconoRank",
   },
   description:
-    "Explore IMF WEO GDP, GDP per capita, and PPP rankings, live global company market caps across 30+ stock exchanges, and country comparisons in 78 languages.",
+    "Explore IMF WEO GDP, GDP per capita, and PPP rankings, global company market caps across 30+ stock exchanges, and country comparisons in 78 languages.",
   keywords: [
     "EconoRank",
     "World GDP rankings",

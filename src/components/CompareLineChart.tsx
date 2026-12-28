@@ -1,7 +1,8 @@
 "use client";
 import { useMemo, useState } from "react";
 import {
-  amount,
+  isRateMetric,
+  metricUnit,
   metricAmount,
   fullAmount,
   metrics,
@@ -47,7 +48,7 @@ export default function CompareLineChart({
   const [metric, setMetric] = useState<ChartMetric>("gdp");
   const [startYear, setStartYear] = useState<number>(1980);
   const [endYear, setEndYear] = useState<number>(currentYear);
-  const [logScale, setLogScale] = useState(false);
+  const [wantLog, setLogScale] = useState(false);
   const [hiddenCodes, setHiddenCodes] = useState<Set<string>>(new Set());
   const [hoveredYear, setHoveredYear] = useState<number | null>(null);
 
@@ -69,15 +70,12 @@ export default function CompareLineChart({
   }, [countries, observations, metric]);
 
   const availableYears = useMemo(() => {
-    const set = new Set<number>();
-    for (const c of countries) {
-      if (hiddenCodes.has(c.code)) continue;
-      const ym = pointsByCountry.get(c.code);
-      if (!ym) continue;
-      for (const y of ym.keys()) set.add(y);
-    }
-    return [...set].sort((a, b) => a - b);
-  }, [countries, hiddenCodes, pointsByCountry]);
+    // Keep the calendar selectable across metrics and missing observations.
+    const years = observations.map((o) => o.year);
+    const from = years.length ? Math.min(...years) : 1980;
+    const to = years.length ? Math.max(...years) : currentYear;
+    return Array.from({ length: to - from + 1 }, (_, i) => from + i);
+  }, [observations, currentYear]);
 
   const effectiveStart = Math.max(
     availableYears[0] ?? 1980,
@@ -93,8 +91,6 @@ export default function CompareLineChart({
     [availableYears, effectiveStart, effectiveEnd],
   );
 
-  if (allYears.length < 2) return null;
-
   const visibleCountries = countries.filter((c) => !hiddenCodes.has(c.code));
   const allVals: number[] = [];
   for (const c of visibleCountries) {
@@ -102,17 +98,18 @@ export default function CompareLineChart({
     if (!ym) continue;
     for (const y of allYears) {
       const p = ym.get(y);
-      if (p && Number.isFinite(p.value) && (!logScale || p.value > 0)) {
+      if (p && Number.isFinite(p.value)) {
         allVals.push(p.value);
       }
     }
   }
-  if (allVals.length === 0) return null;
-
-  const minRaw = Math.min(...allVals);
-  const maxRaw = Math.max(...allVals);
+  const hasData = allVals.length > 0;
+  const minRaw = hasData ? Math.min(...allVals) : 0;
+  const maxRaw = hasData ? Math.max(...allVals) : 0;
+  const logAllowed = minRaw > 0;
+  const logScale = wantLog && logAllowed;
   const yMin = logScale
-    ? Math.max(1, minRaw * 0.85)
+    ? minRaw * 0.85
     : minRaw < 0
       ? Math.floor(minRaw * 1.15)
       : 0;
@@ -178,12 +175,13 @@ export default function CompareLineChart({
         country: c,
         color: COMPARE_COLORS[idx % COMPARE_COLORS.length],
         value: pt?.value,
+        status: pt?.status,
         hidden: hiddenCodes.has(c.code),
       };
     })
     .sort((a, b) => {
       if (a.hidden !== b.hidden) return a.hidden ? 1 : -1;
-      return (b.value ?? -1) - (a.value ?? -1);
+      return (b.value ?? -Infinity) - (a.value ?? -Infinity);
     });
 
   // Direct end-of-line labels with vertical anti-collision spacing
@@ -244,7 +242,7 @@ export default function CompareLineChart({
     { key: "all", label: t.rangeAll, from: minAvailYear, to: currentYear },
     { key: "1990", label: "1990~", from: 1990, to: currentYear },
     { key: "2000", label: "2000~", from: 2000, to: currentYear },
-    { key: "10y", label: t.range10y, from: currentYear - 10, to: currentYear },
+    { key: "10y", label: t.range10y, from: currentYear - 9, to: currentYear },
     {
       key: "forecast",
       label: `${t.rangeForecast} (~${maxAvailYear})`,
@@ -266,9 +264,11 @@ export default function CompareLineChart({
   }
 
   const sliceW = Math.max(10, chartW / Math.max(1, allYears.length));
-  const showForecast = effectiveEnd > currentYear;
-  const forecastBoundaryX =
-    showForecast && allYears.includes(currentYear) ? xOfYear(currentYear) : null;
+  // Shade only the shared forecast range. Each line uses its own IMF boundary.
+  const lastActualYear = allYears.filter((y) => visibleCountries.some(
+    (c) => pointsByCountry.get(c.code)?.get(y)?.status === "ACTUAL",
+  )).at(-1);
+  const forecastBoundaryX = lastActualYear === maxYear ? null : xOfYear(lastActualYear ?? minYear);
 
   return (
     <section className="panel compare-chart-panel">
@@ -278,7 +278,7 @@ export default function CompareLineChart({
           <h2>
             {metric === "pop" ? t.population : t[metric]}{" "}
             <span className="trend-range">
-              ({minYear}–{maxYear})
+              ({[`${minYear}–${maxYear}`, metricUnit(metric)].filter(Boolean).join(" · ")})
             </span>
           </h2>
         </div>
@@ -290,7 +290,7 @@ export default function CompareLineChart({
               role="tab"
               aria-selected={metric === mt.key}
               className={metric === mt.key ? "tab-btn active" : "tab-btn"}
-              onClick={() => setMetric(mt.key)}
+              onClick={() => { setMetric(mt.key); setHoveredYear(null); }}
             >
               {mt.label}
             </button>
@@ -336,7 +336,7 @@ export default function CompareLineChart({
               }}
             >
               {availableYears
-                .filter((y) => y < maxAvailYear)
+                .filter((y) => y < maxAvailYear || availableYears.length === 1)
                 .map((y) => (
                   <option key={y} value={y}>
                     {y}
@@ -359,7 +359,7 @@ export default function CompareLineChart({
               }}
             >
               {availableYears
-                .filter((y) => y > minAvailYear)
+                .filter((y) => y > minAvailYear || availableYears.length === 1)
                 .map((y) => (
                   <option key={y} value={y}>
                     {y}
@@ -370,6 +370,8 @@ export default function CompareLineChart({
           <button
             type="button"
             className={`pill ${logScale ? "active" : ""}`}
+            disabled={!logAllowed}
+            aria-pressed={logScale}
             onClick={() => setLogScale((v) => !v)}
             title={t.logScale}
           >
@@ -381,15 +383,17 @@ export default function CompareLineChart({
       <div className="compare-chart-readout">
         <span className="compare-readout-year mono">{activeYear}</span>
         <div className="compare-readout-items">
-          {readoutRows.map(({ country, color, value, hidden }) => (
+          {readoutRows.map(({ country, color, value, status, hidden }) => (
             <button
               key={country.code}
               type="button"
               className={`compare-readout-chip ${hidden ? "off" : ""}`}
+              style={{ flexWrap: "wrap", maxWidth: "100%" }}
+              aria-pressed={!hidden}
               onClick={() => toggleCountry(country.code)}
               title={
-                value
-                  ? `${fullAmount(value, lang)} (${ko ? "클릭하여 표시 전환" : "Click to toggle"})`
+                value !== undefined
+                  ? `${isRateMetric(metric) ? `${value}%` : fullAmount(value, lang)} (${ko ? "클릭하여 표시 전환" : "Click to toggle"})`
                   : undefined
               }
             >
@@ -399,11 +403,13 @@ export default function CompareLineChart({
                 {countryName(country.code, country.name, lang)}
               </span>
               <strong className="mono">{formatVal(value, metric, lang)}</strong>
+              {status && <small>{status === "ACTUAL" ? t.statusActual : t.statusForecast}</small>}
             </button>
           ))}
         </div>
       </div>
 
+      {!hasData ? <p className="notice" role="status">{t.empty}</p> : (
       <div className="trend-svg-wrap">
         <svg
           viewBox={`0 0 ${width} ${height}`}
@@ -476,16 +482,14 @@ export default function CompareLineChart({
               })
               .filter((p): p is NonNullable<typeof p> => p !== null);
 
-            if (pts.length < 2) return null;
+            if (!pts.length) return null;
 
             const toPath = (list: typeof pts) =>
               list
-                .map((p, i) => `${i === 0 ? "M" : "L"}${p.x.toFixed(1)},${p.y.toFixed(1)}`)
+                .map((p, i) => `${i === 0 || p.year !== list[i - 1].year + 1 ? "M" : "L"}${p.x.toFixed(1)},${p.y.toFixed(1)}`)
                 .join(" ");
 
-            const firstForecast = showForecast
-              ? pts.findIndex((p) => p.year > currentYear)
-              : -1;
+            const firstForecast = pts.findIndex((p) => p.status !== "ACTUAL");
             const actualPts =
               firstForecast === -1
                 ? pts
@@ -524,6 +528,11 @@ export default function CompareLineChart({
                     strokeLinejoin="round"
                     opacity={0.85}
                   />
+                )}
+                {pts.map((p, i) =>
+                  p.year !== activeYear && pts[i - 1]?.year !== p.year - 1 && pts[i + 1]?.year !== p.year + 1
+                    ? <circle key={p.year} cx={p.x} cy={p.y} r={3} fill={color} />
+                    : null
                 )}
                 {activePt && (
                   <circle
@@ -569,9 +578,10 @@ export default function CompareLineChart({
         </svg>
       </div>
 
+      )}
       <div className="compare-chart-footer">
         <span className="muted">{t.compareChartHint}</span>
-        <span className="muted">IMF WEO (1980–2031)</span>
+        <span className="muted">IMF WEO · {minYear}–{maxYear}</span>
       </div>
     </section>
   );

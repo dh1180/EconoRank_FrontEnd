@@ -13,7 +13,7 @@ import {
 import { isLocale, dictionary } from "@/lib/i18n";
 import { buildPageMetadata, siteOrigin } from "@/lib/seo";
 import { countryName } from "@/lib/geography";
-import { canonicalVsSlug } from "@/lib/matchups";
+import { canonicalVsSlug, combinedScale, companyKey, SCALE_LIMIT } from "@/lib/matchups";
 import CountryFlag from "@/components/CountryFlag";
 import CompanyLogo from "@/components/CompanyLogo";
 import BarChartRace from "@/components/BarChartRace";
@@ -54,26 +54,22 @@ export default async function VsHubPage({
   const t = dictionary(lang);
   const origin = siteOrigin();
 
-  let countries: Country[] = [];
-  let gdpRows: Ranking[] = [];
-  let topCompanies: Company[] = [];
-  let gdpYear = new Date().getUTCFullYear();
-
-  try {
-    const [cList, p0, p1, cFeed] = await Promise.all([
-      api<Country[]>("/countries"),
+  const [countries, rankings, feed] = await Promise.all([
+    api<Country[]>("/countries").catch(() => [] as Country[]),
+    Promise.all([
       api<RankingPage>("/rankings?indicator=gdp&source=imf&page=0&size=100"),
       api<RankingPage>("/rankings?indicator=gdp&source=imf&page=1&size=100"),
-      api<CompanyFeed>("/companies?limit=40"),
-    ]);
-    countries = cList;
-    gdpRows = [...p0.items, ...p1.items];
-    gdpYear = p0.year;
-    topCompanies = cFeed.items;
-  } catch {}
-
-  const combinedTop100 = [
-    ...gdpRows.map((r) => ({
+    ]).catch(() => null),
+    api<CompanyFeed>(`/companies?limit=${SCALE_LIMIT}`).catch(() => null),
+  ]);
+  const gdpRows: Ranking[] = rankings ? [...rankings[0].items, ...rankings[1].items] : [];
+  const topCompanies = feed?.items ?? [];
+  const countryCodes = new Set([...countries, ...gdpRows].map((c) => c.code));
+  const gdpYear = rankings?.[0].year;
+  const complete = rankings && gdpRows.length > 0 && gdpRows.length === rankings[0].total
+    && rankings[1].year === gdpYear && topCompanies.length >= SCALE_LIMIT;
+  const combinedTop100 = !complete ? [] : combinedScale(
+    gdpRows.map((r) => ({
       kind: "country" as const,
       key: `c-${r.code}`,
       code: r.code,
@@ -83,7 +79,7 @@ export default async function VsHubPage({
       countryRank: r.rank,
       companyRank: 0,
     })),
-    ...topCompanies.map((co) => ({
+    topCompanies.map((co) => ({
       kind: "company" as const,
       key: `co-${co.symbol}`,
       code: co.countryCode,
@@ -93,14 +89,13 @@ export default async function VsHubPage({
       countryRank: 0,
       companyRank: co.rank,
     })),
-  ]
-    .sort((a, b) => b.value - a.value)
-    .slice(0, 100);
+  );
 
+  const koTag = ["미·중 경제 규모", "독일과 일본의 GDP", "아시아 주요 경제권", "반도체와 제조업", "유럽 주요 경제권", "기업 시총과 GDP", "중남미 주요 경제권", "1인당 GDP"];
   const hotMatchups = [
     { a: "USA", b: "CHN", tag: "Superpower GDP" },
-    { a: "DEU", b: "JPN", tag: "#3 Economy" },
-    { a: "JPN", b: "IND", tag: "Top 5 Shift" },
+    { a: "DEU", b: "JPN", tag: "Nominal GDP" },
+    { a: "JPN", b: "IND", tag: "Asian economies" },
     { a: "NVDA", b: "DEU", tag: "Big Tech vs G7" },
     { a: "GBR", b: "FRA", tag: "Europe Rivals" },
     { a: "AAPL", b: "FRA", tag: "Company vs Country" },
@@ -108,7 +103,7 @@ export default async function VsHubPage({
     { a: "CAN", b: "ITA", tag: "G7 Per Capita" },
   ];
 
-  const cMap = new Map(countries.map((c) => [c.code, c]));
+  const cMap = new Map([...gdpRows, ...countries].map((c) => [c.code, c]));
   const leaderVal = Math.max(1, combinedTop100[0]?.value ?? 1);
 
   return (
@@ -126,19 +121,21 @@ export default async function VsHubPage({
       <section className="vs-hub-hero">
         <div className="hero-badge">
           <span className="sync-dot" aria-hidden="true" />
-          <span>HEAD-TO-HEAD · RACE · SCALE</span>
+          <span>ECONORANK · VS</span>
         </div>
         <h1>{t.vsHubTitle}</h1>
         <p className="lead">{t.vsHubLead}</p>
 
         <VsCustomBuilder
           lang={lang}
-          countries={countries}
+          countries={countries.length ? countries : gdpRows}
           companies={topCompanies}
         />
 
         <div className="vs-hot-grid">
-          {hotMatchups.map(({ a, b, tag }) => {
+          {hotMatchups.map(({ a, b, tag }, index) => {
+            const supported = (code: string) => cMap.has(code) || topCompanies.some((c) => c.symbol === code);
+            if (!supported(a) || !supported(b)) return null;
             const slug = canonicalVsSlug(a, b);
             const aIsCountry = cMap.has(a);
             const bIsCountry = cMap.has(b);
@@ -146,7 +143,7 @@ export default async function VsHubPage({
             const bLabel = bIsCountry ? countryName(b, cMap.get(b)!.name, lang) : b;
             return (
               <Link key={slug} href={`/${lang}/vs/${slug}`} className="vs-hot-card">
-                <small className="vs-hot-tag">{tag}</small>
+                <small className="vs-hot-tag">{lang === "ko" ? koTag[index] : tag}</small>
                 <div className="vs-hot-names">
                   <span>
                     {aIsCountry ? <CountryFlag code={a} /> : <CompanyLogo symbol={a} name={a} size="sm" />} {aLabel}
@@ -164,10 +161,10 @@ export default async function VsHubPage({
 
       <BarChartRace lang={lang} />
 
-      <section className="panel vs-combined-panel">
+      <section id="combined" className="panel vs-combined-panel">
         <div className="section-head">
           <div>
-            <p className="eyebrow">COMBINED SCALE LEADERBOARD · {gdpYear}</p>
+            <p className="eyebrow">COMBINED RANKINGS {gdpYear && `· ${gdpYear}`}</p>
             <h2>{t.companyVsCountryTitle}</h2>
             <p className="muted" style={{ margin: "4px 0 0", fontSize: "0.88rem" }}>
               {t.companyVsCountrySub}
@@ -176,6 +173,9 @@ export default async function VsHubPage({
           <span className="unit-badge">TOP 100 · US$</span>
         </div>
 
+        {!complete ? (
+          <div className="panel-pad"><p role="status" className="notice">{t.unavailable}</p></div>
+        ) : (
         <div className="table-wrap">
           <table className="combined-top100-table">
             <thead>
@@ -194,7 +194,7 @@ export default async function VsHubPage({
                   gdpRows.find((r) => r.value <= item.value)?.code ?? "DEU";
                 const vsTarget =
                   item.kind === "company"
-                    ? canonicalVsSlug(item.symbol, nearestCountry)
+                    ? canonicalVsSlug(companyKey(item.symbol, countryCodes), nearestCountry)
                     : canonicalVsSlug(
                         item.code,
                         item.code === "USA" ? "CHN" : "USA",
@@ -237,7 +237,7 @@ export default async function VsHubPage({
                               background:
                                 item.kind === "company"
                                   ? "#10b981"
-                                  : "var(--obsidian)",
+                                  : "var(--ink-soft)",
                             }}
                           />
                         </div>
@@ -248,8 +248,8 @@ export default async function VsHubPage({
                         className={`admin-badge ${item.kind === "company" ? "ok" : "muted"}`}
                       >
                         {item.kind === "company"
-                          ? `🏢 Cap #${item.companyRank}`
-                          : `🌍 GDP #${item.countryRank}`}
+                          ? `${lang === "ko" ? "시총" : "Cap"} #${item.companyRank}`
+                          : `GDP #${item.countryRank}`}
                       </span>
                     </td>
                     <td className="numeric mono comb-val-col">
@@ -266,6 +266,7 @@ export default async function VsHubPage({
             </tbody>
           </table>
         </div>
+        )}
       </section>
     </>
   );

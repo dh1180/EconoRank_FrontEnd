@@ -113,6 +113,19 @@ const EXCHANGE_FLAGS: Record<string, string> = {
 };
 
 const PAGE_SIZE = 25;
+const OTHER_COUNTRIES = "__other_countries__";
+const VISIBLE_COUNTRIES = COUNTRY_COLORS.length;
+
+function countryKey(company: Company) {
+  return company.countryCode || company.country || "OTHER";
+}
+
+function csvCell(value: number | string) {
+  if (typeof value === "number") return String(value);
+  // Quote text independently of numeric values, including names with delimiters.
+  const safe = /^\s*[=+@-]/.test(value) ? "'" + value : value;
+  return `"${safe.replace(/"/g, '""')}"`;
+}
 
 function regionLabel(code: string, t: ReturnType<typeof dictionary>) {
   switch (code) {
@@ -201,8 +214,10 @@ export default function CompaniesExplorer({
     setScopeError(false);
     setRegionFilter(nextRegion);
     setExchangeFilter(nextExchange);
-    setCountryFilter("ALL");
-    setPage(0);
+    if (nextRegion !== regionFilter || nextExchange !== exchangeFilter) {
+      setCountryFilter("ALL");
+      setPage(0);
+    }
     const cacheKey = `${nextRegion}|${nextExchange}`;
     const cached = cacheRef.current.get(cacheKey);
     if (!force && cached && isFreshFeed(cached)) {
@@ -226,6 +241,15 @@ export default function CompaniesExplorer({
         const next = (await res.json()) as CompanyFeed;
         if (request === latestRequest.current) {
           if (cacheKey === "ALL|ALL") onGlobalFeed(next);
+          // A refreshed ranking may no longer include the selected country.
+          setCountryFilter((current) => {
+            if (current === "ALL") return current;
+            const keys = new Set(next.items.map(countryKey));
+            const available = current === OTHER_COUNTRIES
+              ? keys.size > VISIBLE_COUNTRIES
+              : keys.has(current);
+            return available ? current : "ALL";
+          });
           cacheRef.current.set(cacheKey, next);
           setFeed(next);
         }
@@ -256,7 +280,7 @@ export default function CompaniesExplorer({
       { key: string; code: string; name: string; cap: number; count: number }
     >();
     for (const c of items) {
-      const key = c.countryCode || c.country || "OTHER";
+      const key = countryKey(c);
       const cur = map.get(key) ?? {
         key,
         code: c.countryCode,
@@ -271,27 +295,46 @@ export default function CompaniesExplorer({
     return [...map.values()].sort((a, b) => b.cap - a.cap);
   }, [items]);
 
-  const topCountries = countryShares.slice(0, 8);
+  const isScopedView = exchangeFilter !== "ALL" || regionFilter !== "ALL";
+  const topCountries = useMemo(() => {
+    const visible = countryShares.slice(0, VISIBLE_COUNTRIES);
+    const rest = countryShares.slice(VISIBLE_COUNTRIES);
+    if (rest.length && !isScopedView) {
+      visible.push({
+        key: OTHER_COUNTRIES,
+        code: "",
+        name: lang === "ko" ? "기타 국가" : lang === "ja" ? "その他の国" :
+          lang === "zh" ? "其他国家" : "Other countries",
+        cap: rest.reduce((sum, c) => sum + c.cap, 0),
+        count: rest.reduce((sum, c) => sum + c.count, 0),
+      });
+    }
+    return visible;
+  }, [countryShares, isScopedView, lang]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
+    const ticker = q.replace(/\./g, "-");
     return items.filter((c) => {
-      const key = c.countryCode || c.country || "OTHER";
-      if (countryFilter !== "ALL" && key !== countryFilter) return false;
+      const key = countryKey(c);
+      if (countryFilter === OTHER_COUNTRIES) {
+        if (topCountries.some((country) => country.key === key)) return false;
+      } else if (countryFilter !== "ALL" && key !== countryFilter) return false;
       if (!q) return true;
       const localizedCountry = c.countryCode
         ? countryName(c.countryCode, c.country, lang).toLowerCase()
         : c.country.toLowerCase();
       return (
         c.name.toLowerCase().includes(q) ||
-        c.symbol.toLowerCase().includes(q) ||
+        c.symbol.toLowerCase().replace(/\./g, "-").includes(ticker) ||
+        exchangeLabel(c.exchange, lang).toLowerCase().includes(q) ||
         c.exchange.toLowerCase().includes(q) ||
         c.country.toLowerCase().includes(q) ||
         localizedCountry.includes(q) ||
         c.countryCode.toLowerCase().includes(q)
       );
     });
-  }, [items, query, countryFilter, lang]);
+  }, [items, query, countryFilter, lang, topCountries]);
 
   const scopedRankMap = useMemo(
     () => new Map(items.map((c, i) => [`${c.rank}-${c.symbol}`, i + 1])),
@@ -305,10 +348,14 @@ export default function CompaniesExplorer({
     safePage * PAGE_SIZE,
     safePage * PAGE_SIZE + PAGE_SIZE,
   );
-  const isScopedView = exchangeFilter !== "ALL" || regionFilter !== "ALL";
+
+  function rankInList(c: Company) {
+    return isScopedView ? scopedRankMap.get(`${c.rank}-${c.symbol}`) ?? c.rank : c.rank;
+  }
 
   function exportCsv() {
     const header = [
+      ...(isScopedView ? [exchangeFilter !== "ALL" ? "Exchange Rank" : "Region Rank"] : []),
       "Global Rank",
       "Company",
       "Symbol",
@@ -319,18 +366,19 @@ export default function CompaniesExplorer({
       "Country Code",
     ];
     const rows = filtered.map((c: Company) => [
+      ...(isScopedView ? [rankInList(c)] : []),
       c.rank,
-      `"${c.name.replace(/"/g, '""')}"`,
-      `"${c.symbol}"`,
-      `"${c.exchange}"`,
+      c.name,
+      c.symbol,
+      c.exchange,
       c.marketCap,
       c.priceUsd,
-      `"${c.countryCode ? countryName(c.countryCode, c.country, lang) : c.country}"`,
+      c.countryCode ? countryName(c.countryCode, c.country, lang) : c.country,
       c.countryCode,
     ]);
     const csv =
       "\uFEFF" +
-      [header.join(","), ...rows.map((r) => r.join(","))].join("\r\n");
+      [header.join(","), ...rows.map((r) => r.map(csvCell).join(","))].join("\r\n");
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
@@ -356,7 +404,7 @@ export default function CompaniesExplorer({
       )}
       <div className="compact-filters equity-filters">
         <select
-          aria-label={lang === "ko" ? "권역 또는 거래소 선택" : t.byExchange}
+          aria-label={lang === "ko" ? "권역 또는 거래소 선택" : `${t.byRegion} / ${t.byExchange}`}
           value={regionFilter !== "ALL" ? "r:" + regionFilter : exchangeFilter !== "ALL" ? "x:" + exchangeFilter : "ALL"}
           onChange={(e) => {
             const key = e.target.value;
@@ -378,6 +426,9 @@ export default function CompaniesExplorer({
           onChange={(e) => { setCountryFilter(e.target.value); setPage(0); }}
         >
           <option value="ALL">{lang === "ko" ? "전체 국가" : t.all}</option>
+          {topCountries.filter((c) => c.key === OTHER_COUNTRIES).map((c) => (
+            <option key={c.key} value={c.key}>{c.name} ({c.count})</option>
+          ))}
           {countryShares.map((c) => (
             <option key={c.key} value={c.key}>
               {c.code ? countryName(c.code, c.name, lang) : c.name} ({c.count})
@@ -405,6 +456,7 @@ export default function CompaniesExplorer({
           <div className="exchange-pills">
             <button
               type="button"
+              aria-pressed={regionFilter === "ALL" && exchangeFilter === "ALL"}
               className={`exchange-pill ${regionFilter === "ALL" && exchangeFilter === "ALL" ? "active" : ""}`}
               onClick={() => selectScope("ALL", "ALL")}
             >
@@ -415,6 +467,7 @@ export default function CompaniesExplorer({
               <button
                 key={r.code}
                 type="button"
+                aria-pressed={regionFilter === r.code}
                 className={`exchange-pill ${regionFilter === r.code ? "active" : ""}`}
                 onClick={() =>
                   selectScope(regionFilter === r.code ? "ALL" : r.code, "ALL")
@@ -454,6 +507,7 @@ export default function CompaniesExplorer({
                 <button
                   key={ex.code}
                   type="button"
+                  aria-pressed={exchangeFilter === ex.code}
                   className={`exchange-pill ${exchangeFilter === ex.code ? "active" : ""}`}
                   onClick={() =>
                     selectScope(
@@ -471,6 +525,7 @@ export default function CompaniesExplorer({
             {exchanges.length > 14 && (
               <button
                 type="button"
+                aria-expanded={showAllExchanges}
                 className="exchange-pill exchange-more-btn"
                 onClick={() => setShowAllExchanges((v) => !v)}
               >
@@ -504,17 +559,17 @@ export default function CompaniesExplorer({
           <div
             className="region-stacked-bar"
             role="group"
-            aria-label="Country market cap breakdown"
+            aria-label={t.shareByCountry}
           >
             {topCountries.map((seg, idx) => {
               const pct = (seg.cap / totalCap) * 100;
-              if (pct < 0.7) return null;
-              const color = COUNTRY_COLORS[idx % COUNTRY_COLORS.length];
+              const color = COUNTRY_COLORS[idx] ?? "#899caa";
               return (
                 <button
                   key={seg.key}
                   type="button"
                   className={`region-bar-seg ${countryFilter === seg.key ? "active" : ""}`}
+                  aria-pressed={countryFilter === seg.key}
                   style={{ width: `${pct}%`, background: color }}
                   title={`${seg.code ? countryName(seg.code, seg.name, lang) : seg.name}: ${pct.toFixed(1)}%`}
                   onClick={() => {
@@ -528,6 +583,7 @@ export default function CompaniesExplorer({
           <div className="region-pills">
             <button
               type="button"
+              aria-pressed={countryFilter === "ALL"}
               className={`region-pill ${countryFilter === "ALL" ? "active" : ""}`}
               onClick={() => {
                 setCountryFilter("ALL");
@@ -538,12 +594,13 @@ export default function CompaniesExplorer({
             </button>
             {topCountries.map((seg, idx) => {
               const pct = (seg.cap / totalCap) * 100;
-              const color = COUNTRY_COLORS[idx % COUNTRY_COLORS.length];
+              const color = COUNTRY_COLORS[idx] ?? "#899caa";
               return (
                 <button
                   key={seg.key}
                   type="button"
                   className={`region-pill ${countryFilter === seg.key ? "active" : ""}`}
+                  aria-pressed={countryFilter === seg.key}
                   onClick={() => {
                     setCountryFilter((cur) => (cur === seg.key ? "ALL" : seg.key));
                     setPage(0);
@@ -588,7 +645,7 @@ export default function CompaniesExplorer({
               setPage(0);
             }}
             aria-label={t.searchCompanies}
-            placeholder={lang === "ko" ? "기업명, 종목 코드 또는 국가 검색" : t.searchCompanies}
+            placeholder={lang === "ko" ? "기업명, 종목 코드, 거래소, 국가 검색" : t.searchCompanies}
           />
         </div>
         <div className="explorer-tools-right">
@@ -606,7 +663,7 @@ export default function CompaniesExplorer({
           <button
             type="button"
             className="small-button csv-btn"
-            disabled={loadingExchange || scopeError}
+            disabled={!ready || filtered.length === 0}
             onClick={exportCsv}
           >
             ↓ CSV
@@ -654,9 +711,7 @@ export default function CompaniesExplorer({
             </thead>
             <tbody>
               {pageItems.map((c) => {
-                const displayRank = isScopedView
-                  ? (scopedRankMap.get(`${c.rank}-${c.symbol}`) ?? c.rank)
-                  : c.rank;
+                const displayRank = rankInList(c);
                 const isTop3 = displayRank >= 1 && displayRank <= 3;
                 const barPct = Math.max(1, (c.marketCap / localTopCap) * 100);
                 const localizedCountry = c.countryCode

@@ -4934,32 +4934,6 @@ html[data-theme="dark"] .admin-tab.active {
   font-size: clamp(1.85rem, 3.2vw, 2.5rem);
   margin: 10px 0 8px;
 }
-.vs-builder-card {
-  margin-top: 18px;
-  padding: 18px 20px;
-  border-radius: 16px;
-  background: var(--surface);
-  border: 1px solid var(--line-strong);
-}
-.vs-builder-selects {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 10px;
-}
-.vs-builder-selects select {
-  margin: 0;
-  width: 100%;
-}
-.vs-builder-sublinks {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 10px;
-  margin-top: 12px;
-  font-size: 0.84rem;
-}
-
 .vs-hot-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -5408,9 +5382,6 @@ html[data-theme="dark"] .admin-tab.active {
   }
   .vs-hot-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .vs-builder-selects {
-    grid-template-columns: 1fr;
   }
   .vs-combatants {
     grid-template-columns: 1fr;

@@ -25,28 +25,6 @@ import JsonLd from "@/components/JsonLd";
 type Props = { params: Promise<{ lang: string; code: string }> };
 type Profile = { country: Country; observations: Observation[] };
 
-const KPI_METRICS: Metric[] = [
-  "gdp",
-  "gdppc",
-  "ppp",
-  "pop",
-  "growth",
-  "inflation",
-  "debt",
-  "unemployment",
-];
-
-const TABLE_METRICS: Metric[] = [
-  "gdp",
-  "gdppc",
-  "ppp",
-  "pop",
-  "growth",
-  "inflation",
-  "debt",
-  "unemployment",
-];
-
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { lang, code } = await params;
   const loc = isLocale(lang) ? lang : "en";
@@ -117,7 +95,7 @@ export default async function CountryPage({ params }: Props) {
     .filter((y) => y <= currentUtcYear)
     .sort((a, b) => b - a);
 
-  const latestCards = KPI_METRICS.map((m) => {
+  const latestCards = metrics.map((m) => {
     const series = data.observations
       .filter((o) => o.indicator === m && o.year <= currentUtcYear)
       .sort((a, b) => b.year - a.year);
@@ -214,12 +192,12 @@ export default async function CountryPage({ params }: Props) {
             <div className="stat-card-top">
               <span className="stat-label">{t[metric]}</span>
               <span className="unit-badge">
-                {latest ? latest.year : "—"} · {metricUnit(metric) || "IMF"}
+                {[latest?.year ?? "—", metricUnit(metric)].filter(Boolean).join(" · ")}
               </span>
             </div>
             <strong
               className="stat-value"
-              title={latest ? fullAmount(latest.value, lang) : undefined}
+              title={latest ? (isRateMetric(metric) ? `${latest.value}%` : fullAmount(latest.value, lang)) : undefined}
             >
               {metricAmount(latest?.value, metric, lang)}
             </strong>
@@ -305,14 +283,14 @@ export default async function CountryPage({ params }: Props) {
             <p className="eyebrow">{t.historicalSeries}</p>
             <h2>{t.history}</h2>
           </div>
-          <span className="unit-badge">IMF WEO · 1980–{years[0] ?? currentUtcYear}</span>
+          <span className="unit-badge">IMF WEO{years.length > 0 && ` · ${years[years.length - 1]}–${years[0]}`}</span>
         </div>
         <div className="table-wrap">
           <table>
             <thead>
               <tr>
                 <th>{t.year}</th>
-                {TABLE_METRICS.map((m) => (
+                {metrics.map((m) => (
                   <th className="numeric" key={m}>
                     {t[m]} {metricUnit(m) ? `(${metricUnit(m)})` : ""}
                   </th>
@@ -325,7 +303,7 @@ export default async function CountryPage({ params }: Props) {
                   <th scope="row" className="year-cell">
                     {y}
                   </th>
-                  {TABLE_METRICS.map((m) => {
+                  {metrics.map((m) => {
                     const item = data.observations.find(
                       (o) => o.year === y && o.indicator === m,
                     );
@@ -337,11 +315,14 @@ export default async function CountryPage({ params }: Props) {
                       <td
                         className="numeric"
                         key={m}
-                        title={item ? fullAmount(item.value, lang) : undefined}
+                        title={item ? (isRateMetric(m) ? `${item.value}%` : fullAmount(item.value, lang)) : undefined}
                       >
                         <span className="amount-val">
                           {metricAmount(item?.value, m, lang)}
                         </span>
+                        {item && item.status !== "ACTUAL" && (
+                          <small className="value-status forecast">{statusName(item.status, lang)}</small>
+                        )}
                         {item && delta && (
                           <span className="cell-badges">
                             <span

@@ -15,6 +15,7 @@ function SwitcherInner({ lang }: { lang: Locale }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const containerRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
   const current = localeMeta(lang);
@@ -25,7 +26,10 @@ function SwitcherInner({ lang }: { lang: Locale }) {
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
+      if (e.key === "Escape") {
+        setOpen(false);
+        triggerRef.current?.focus();
+      }
     };
     const onClick = (e: MouseEvent) => {
       if (
@@ -61,7 +65,8 @@ function SwitcherInner({ lang }: { lang: Locale }) {
         type="button"
         className="lang-trigger"
         aria-expanded={open}
-        aria-haspopup="listbox"
+        ref={triggerRef}
+        aria-haspopup="dialog"
         aria-label={`Language: ${current.nativeName}`}
         onClick={() => setOpen((v) => !v)}
       >
@@ -87,7 +92,7 @@ function SwitcherInner({ lang }: { lang: Locale }) {
       </button>
 
       {open && (
-        <div className="lang-popover" role="dialog" aria-label="Select language">
+        <div className="lang-popover" role="dialog" aria-label={lang === "ko" ? "언어 선택" : "Select language"}>
           <div className="lang-search-wrap">
             <input
               ref={inputRef}
@@ -95,11 +100,12 @@ function SwitcherInner({ lang }: { lang: Locale }) {
               className="lang-search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
+              aria-label={t.searchLangPlaceholder}
               placeholder={t.searchLangPlaceholder}
             />
           </div>
 
-          <div className="lang-list" role="listbox">
+          <div className="lang-list">
             {!q && (
               <>
                 <p className="lang-group-label">{t.popularLangs}</p>

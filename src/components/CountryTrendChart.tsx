@@ -4,6 +4,8 @@ import {
   metrics,
   metricAmount,
   fullAmount,
+  isRateMetric,
+  metricUnit,
   type Metric,
   type Observation,
 } from "@/lib/api";
@@ -18,7 +20,6 @@ export default function CountryTrendChart({
   lang: Locale;
 }) {
   const t = dictionary(lang);
-  const ko = lang === "ko";
   const currentYear = new Date().getUTCFullYear();
   const [metric, setMetric] = useState<Metric>("gdp");
   const [range, setRange] = useState<"all" | "2000" | "10y">("all");
@@ -33,10 +34,70 @@ export default function CountryTrendChart({
       ? true
       : range === "2000"
         ? o.year >= 2000
-        : o.year >= currentYear - 10,
+        : o.year >= currentYear - 9 && o.year <= currentYear,
   );
 
-  if (series.length < 2) return null;
+  const metricTabs = (
+    <div className="tabs" role="tablist" aria-label={t[metric]}>
+      {metrics.map((m) => (
+        <button
+          key={m}
+          type="button"
+          role="tab"
+          aria-selected={m === metric}
+          className={m === metric ? "tab-btn active" : "tab-btn"}
+          onClick={() => {
+            setMetric(m);
+            setHoveredYear(null);
+          }}
+        >
+          {t[m]}
+        </button>
+      ))}
+    </div>
+  );
+  const rangePills = (
+    <div className="compare-range-pills">
+      {(
+        [
+          ["all", t.rangeAll],
+          ["2000", "2000~"],
+          ["10y", t.range10y],
+        ] as const
+      ).map(([k, lbl]) => (
+        <button
+          key={k}
+          type="button"
+          className={`pill ${range === k ? "active" : ""}`}
+          onClick={() => {
+            setRange(k);
+            setHoveredYear(null);
+          }}
+        >
+          {lbl}
+        </button>
+      ))}
+    </div>
+  );
+
+  if (series.length < 2) {
+    return (
+      <section className="panel trend-panel">
+        <div className="section-head">
+          <h2>{t[metric]}</h2>
+          {metricTabs}
+        </div>
+        <div className="trend-readout">
+          <p className="notice" role="status">
+            {series.length
+              ? `${series[0].year} · ${metricAmount(series[0].value, metric, lang)} · ${statusName(series[0].status, lang)}`
+              : t.empty}
+          </p>
+          {rangePills}
+        </div>
+      </section>
+    );
+  }
 
   const width = 760;
   const height = 250;
@@ -53,24 +114,18 @@ export default function CountryTrendChart({
   const yMin = minVal < 0 ? minVal * 1.15 : Math.max(0, minVal * 0.85);
   const yMax =
     maxVal === yMin ? (Math.abs(maxVal) * 1.2 || 1) : maxVal + Math.abs(maxVal - yMin) * 0.08;
-  const unitLabel =
-    metric === "ppp" || metric === "ppppc"
-      ? "Int$"
-      : metric === "gdp" || metric === "gdppc"
-        ? "US$"
-        : metric === "pop"
-          ? ""
-          : "%";
-
-  const xOf = (idx: number) =>
-    padL + (series.length === 1 ? chartW / 2 : (idx / (series.length - 1)) * chartW);
+  const rate = isRateMetric(metric);
+  const unitLabel = rate ? "" : metricUnit(metric);
+  const firstYear = series[0].year;
+  const yearSpan = series[series.length - 1].year - firstYear;
+  const xOf = (year: number) => padL + ((year - firstYear) / yearSpan) * chartW;
   const yOf = (val: number) =>
     padT + chartH - ((val - yMin) / (yMax - yMin)) * chartH;
 
   const points = series.map((d, idx) => ({
     ...d,
     idx,
-    x: xOf(idx),
+    x: xOf(d.year),
     y: yOf(d.value),
   }));
 
@@ -89,20 +144,20 @@ export default function CountryTrendChart({
         : points.slice(firstForecastIdx - 1);
 
   const toLine = (pts: typeof points) =>
-    pts.map((p, i) => `${i === 0 ? "M" : "L"}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
+    pts.map((p, i) => `${i === 0 || p.year !== pts[i - 1].year + 1 ? "M" : "L"}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
 
   const fullAreaPath = `${toLine(points)} L${points[points.length - 1].x.toFixed(1)},${(padT + chartH).toFixed(1)} L${points[0].x.toFixed(1)},${(padT + chartH).toFixed(1)} Z`;
 
   const activePoint =
     points.find((p) => p.year === hoveredYear) ??
-    points.find((p) => p.year === new Date().getUTCFullYear()) ??
+    points.find((p) => p.year === currentYear) ??
     points[points.length - 1];
 
-  const prevPoint = points.find((p) => p.year === activePoint.year - 1);
-  const yoyPct =
-    prevPoint && prevPoint.value > 0
-      ? ((activePoint.value - prevPoint.value) / prevPoint.value) * 100
-      : null;
+  const prevPoint = fullSeries.find((p) => p.year === activePoint.year - 1);
+  const yoyPct = !prevPoint ? null
+    : rate ? activePoint.value - prevPoint.value
+    : prevPoint.value > 0 ? ((activePoint.value - prevPoint.value) / prevPoint.value) * 100
+    : null;
 
   const yTicks = [0, 0.5, 1].map((r) => {
     const v = yMin + (yMax - yMin) * r;
@@ -121,23 +176,7 @@ export default function CountryTrendChart({
             </span>
           </h2>
         </div>
-        <div className="tabs" role="tablist" aria-label={t[metric]}>
-          {metrics.map((m) => (
-            <button
-              key={m}
-              type="button"
-              role="tab"
-              aria-selected={m === metric}
-              className={m === metric ? "tab-btn active" : "tab-btn"}
-              onClick={() => {
-                setMetric(m);
-                setHoveredYear(null);
-              }}
-            >
-              {t[m]}
-            </button>
-          ))}
-        </div>
+        {metricTabs}
       </div>
 
       <div className="trend-readout">
@@ -145,7 +184,7 @@ export default function CountryTrendChart({
           <span className="trend-year mono">{activePoint.year}</span>
           <strong
             className="trend-val mono"
-            title={fullAmount(activePoint.value, lang)}
+            title={rate ? `${activePoint.value}%` : fullAmount(activePoint.value, lang)}
           >
             {metricAmount(activePoint.value, metric, lang)}{" "}
             <small>{unitLabel}</small>
@@ -158,32 +197,12 @@ export default function CountryTrendChart({
           {yoyPct !== null && (
             <span className={`delta-pill ${yoyPct >= 0 ? "up" : "down"}`}>
               {yoyPct >= 0 ? "+" : ""}
-              {yoyPct.toFixed(1)}% YoY
+              {yoyPct.toFixed(1)}{rate ? "%p" : "%"} YoY
             </span>
           )}
         </div>
         <div className="trend-legend">
-          <div className="compare-range-pills">
-            {(
-              [
-                ["all", `${t.rangeAll} (1980~)`],
-                ["2000", "2000~"],
-                ["10y", t.range10y],
-              ] as const
-            ).map(([k, lbl]) => (
-              <button
-                key={k}
-                type="button"
-                className={`pill ${range === k ? "active" : ""}`}
-                onClick={() => {
-                  setRange(k);
-                  setHoveredYear(null);
-                }}
-              >
-                {lbl}
-              </button>
-            ))}
-          </div>
+          {rangePills}
           <span>
             <i className="legend-line actual" />
             {statusName("ACTUAL", lang)}
@@ -209,11 +228,11 @@ export default function CountryTrendChart({
             </linearGradient>
           </defs>
 
-          {firstForecastIdx > 0 && (
+          {firstForecastIdx >= 0 && (
             <rect
-              x={points[firstForecastIdx - 1].x}
+              x={points[Math.max(0, firstForecastIdx - 1)].x}
               y={padT}
-              width={width - padR - points[firstForecastIdx - 1].x}
+              width={width - padR - points[Math.max(0, firstForecastIdx - 1)].x}
               height={chartH}
               className="forecast-zone"
             />
@@ -239,7 +258,7 @@ export default function CountryTrendChart({
             </g>
           ))}
 
-          <path d={fullAreaPath} fill="url(#econorankArea)" />
+          {yearSpan === points.length - 1 && <path d={fullAreaPath} fill="url(#econorankArea)" />}
 
           {actualPoints.length >= 2 && (
             <path
@@ -266,12 +285,13 @@ export default function CountryTrendChart({
               idx !== points.length - 1 && lastYear - p.year < Math.max(2, step * 0.45);
             const showLabel =
               idx === 0 || idx === points.length - 1 || (!tooCloseToEnd && p.year % step === 0);
-            const hitW = Math.max(8, chartW / Math.max(1, points.length));
+            const hitW = chartW / yearSpan;
             return (
               <g
                 key={p.year}
                 className="chart-point-group"
                 onMouseEnter={() => setHoveredYear(p.year)}
+                onClick={() => setHoveredYear(p.year)}
                 onFocus={() => setHoveredYear(p.year)}
                 tabIndex={0}
               >
@@ -291,7 +311,7 @@ export default function CountryTrendChart({
                     className="chart-cursor"
                   />
                 )}
-                {(points.length <= 20 || isActive) && (
+                {(points.length <= 20 || isActive || (points[idx - 1]?.year !== p.year - 1 && points[idx + 1]?.year !== p.year + 1)) && (
                   <circle
                     cx={p.x}
                     cy={p.y}
