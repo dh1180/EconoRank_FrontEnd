@@ -1,3 +1,4 @@
+import AdFit from "@/components/AdFit";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -160,6 +161,8 @@ export default async function VsHubPage({
       </section>
 
       <BarChartRace lang={lang} />
+
+      {combinedTop100.length > 0 && <AdFit placement="ranking" lang={lang} />}
 
       <section id="combined" className="panel vs-combined-panel">
         <div className="section-head">

@@ -1,0 +1,77 @@
+// Each width belongs to one fixed-size AdFit Web placement.
+const units = new Map([
+  [728, { id: "DAN-6SGsdygjcd5OgbRH", height: 90 }],
+  [320, { id: "DAN-GZsJ9BKdXaicSPHL", height: 100 }],
+  [300, { id: "DAN-vqbzjFdcxb2rNUia", height: 250 }],
+]);
+
+let sequence = 0;
+type NoAd = (element: HTMLElement) => void;
+
+// React owns the wrapper. Only the SDK and this effect touch the inner children.
+export function attachAdFit(slot: HTMLElement) {
+  const host = slot.parentElement!;
+  if (!["econorank.com", "www.econorank.com"].includes(location.hostname) ||
+      window.top !== window || !window.ResizeObserver) {
+    host.hidden = true;
+    return;
+  }
+
+  host.hidden = false;
+  const callbacks = window as Window & Partial<Record<`econorankNoAd${number}`, NoAd>>;
+  let activeWidth = 0;
+  let removeUnit: (() => void) | undefined;
+  let stopped = false;
+
+  function stop() {
+    stopped = true;
+    observer.disconnect();
+    document.removeEventListener("visibilitychange", sync);
+    removeUnit?.();
+  }
+
+  function sync() {
+    if (stopped || document.hidden || !slot.isConnected) return;
+    // CSS reserves a native format before hydration. Ignore changes within a size band.
+    const width = slot.clientWidth;
+    if (activeWidth === width) return;
+    removeUnit?.();
+    removeUnit = undefined;
+    activeWidth = width;
+    const unit = units.get(width);
+    if (!unit) return;
+
+    const ins = document.createElement("ins");
+    ins.className = "kakao_ad_area";
+    ins.style.display = "none";
+    ins.dataset.adUnit = unit.id;
+    ins.dataset.adWidth = String(width);
+    ins.dataset.adHeight = String(unit.height);
+
+    const script = document.createElement("script");
+    script.async = true;
+    script.src = "https://t1.kakaocdn.net/kas/static/ba.min.js";
+    const callback = `econorankNoAd${++sequence}` as const;
+    const fail = () => {
+      if (stopped || ins.parentElement !== slot) return;
+      stop();
+      host.hidden = true;
+    };
+    callbacks[callback] = (element) => { if (element === ins) fail(); };
+    ins.dataset.adOnfail = callback;
+    script.onerror = fail;
+    removeUnit = () => {
+      script.onerror = null;
+      delete callbacks[callback];
+      slot.replaceChildren();
+    };
+    // The SDK scans for the ins tag when it runs, including on client navigation.
+    slot.append(ins, script);
+  }
+
+  // First delivery is asynchronous, so a cancelled Strict Mode mount creates no request.
+  const observer = new ResizeObserver(sync);
+  observer.observe(slot);
+  document.addEventListener("visibilitychange", sync);
+  return stop;
+}

@@ -826,3 +826,27 @@ html[data-theme="dark"] .button.bar-race-play { color: white; background: #006f6
   .race-source, .market-stamp { font-size: .72rem; padding-bottom: 10px; }
   .bar-race-controls .bar-race-select { min-height: 44px; }
 }
+
+/* Reserve exactly one native banner, outside the table and its controls. */
+.adfit-slot { container-type: inline-size; }
+.adfit-unit { width: 0; height: 0; margin-inline: auto; line-height: 0; }
+@container (min-width: 300px) {
+  .adfit-content > .adfit-unit { width: 300px; height: 250px; margin-block-start: 32px; }
+}
+@container (min-width: 320px) {
+  .adfit-ranking > .adfit-unit { width: 320px; height: 100px; margin-block-end: 24px; }
+}
+@container (min-width: 728px) {
+  .adfit-ranking > .adfit-unit { width: 728px; height: 90px; }
+}
+@media (max-width: 760px) {
+  .main-content:has(> .atlas) > .adfit-ranking > .adfit-unit { margin-block-end: 6px; }
+  .main-content:has(> .equity-hero) > .adfit-ranking > .adfit-unit { margin-block-end: 20px; }
+}
+@media (max-width: 355px) {
+  /* At 320px, use the page's 9px gutters without scaling or clipping the banner. */
+  .main-content > .adfit-ranking { margin-inline: -9px; }
+}
+@media print, (scripting: none) {
+  .adfit-slot { display: none; }
+}

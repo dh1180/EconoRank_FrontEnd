@@ -1,3 +1,4 @@
+import AdFit from "@/components/AdFit";
 import { countryName } from "@/lib/geography";
 import Provenance from "@/components/Provenance";
 import CountryFlag from "@/components/CountryFlag";
@@ -170,6 +171,8 @@ export default async function Rankings({
           </span>
         </Link>
       </section>
+
+      {allItems.length > 0 && <AdFit placement="ranking" lang={lang} />}
 
       <section id="rankings" className="panel rankings">
         <div className="section-head">
