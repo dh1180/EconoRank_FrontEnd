@@ -266,7 +266,7 @@ export default async function VsHubPage({
             </tbody>
           </table>
         </div>
-        )
+        )}
       </section>
     </>
   );
